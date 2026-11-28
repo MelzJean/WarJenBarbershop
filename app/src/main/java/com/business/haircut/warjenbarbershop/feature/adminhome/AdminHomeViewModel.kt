@@ -108,7 +108,7 @@ class AdminHomeViewModel(
         _uiState.update { state ->
             val targetDate = if (filter == DateFilter.TODAY) today else state.selectedCalendarDate.ifBlank { today }
             val scoped = filterForStaff(agendaRepository.appointments.value, staffFilterFlow.value)
-            val visible = scoped.filter { it.endTime.ifBlank { today } == targetDate }
+            val visible = scoped.filter { it.status != AppointmentStatus.CANCELLED && it.endTime.ifBlank { today } == targetDate }
             state.copy(selectedDate = filter, selectedCalendarDate = targetDate, slots = mapTodaySlots(visible), statusMessage = null)
         }
     }
@@ -116,7 +116,7 @@ class AdminHomeViewModel(
     fun onCalendarDateSelected(dateLabel: String) {
         val today = todayDateLabel()
         val scoped = filterForStaff(agendaRepository.appointments.value, staffFilterFlow.value)
-        val visible = scoped.filter { it.endTime.ifBlank { today } == dateLabel }
+        val visible = scoped.filter { it.status != AppointmentStatus.CANCELLED && it.endTime.ifBlank { today } == dateLabel }
         _uiState.update { it.copy(selectedCalendarDate = dateLabel, slots = mapTodaySlots(visible), statusMessage = null) }
     }
 
@@ -288,15 +288,21 @@ class AdminHomeViewModel(
     fun refreshAppointments(isUserInitiated: Boolean = false) {
         viewModelScope.launch {
             if (isUserInitiated) _uiState.update { it.copy(isRefreshing = true) }
-            val previousIds = agendaRepository.appointments.value.map { it.id }.toSet()
+            val previousById = agendaRepository.appointments.value.associateBy { it.id }
             agendaRepository.refreshAppointments()
             if (isUserInitiated) shopRepository?.refreshQueueState()
-            if (previousIds.isNotEmpty()) {
-                val newlyArrived = agendaRepository.appointments.value.filter {
-                    it.id !in previousIds && it.status == AppointmentStatus.CONFIRMED
-                }
-                newlyArrived.forEach { appt ->
-                    adminNotifier?.notify("New Booking", "${appt.clientName} • ${appt.serviceTitle} (${appt.startTime})")
+            if (previousById.isNotEmpty()) {
+                val scoped = filterForStaff(agendaRepository.appointments.value, staffFilterFlow.value)
+                scoped.forEach { appt ->
+                    val prev = previousById[appt.id]
+                    when {
+                        prev == null && appt.status == AppointmentStatus.CONFIRMED -> {
+                            adminNotifier?.notify("New Booking", "${appt.clientName} • ${appt.serviceTitle} (${appt.startTime})")
+                        }
+                        prev != null && prev.status != AppointmentStatus.CANCELLED && appt.status == AppointmentStatus.CANCELLED -> {
+                            adminNotifier?.notify("Booking Cancelled", "${appt.clientName} • ${appt.serviceTitle} (${appt.startTime})")
+                        }
+                    }
                 }
             }
             if (isUserInitiated) _uiState.update { it.copy(isRefreshing = false) }
