@@ -154,17 +154,32 @@ class CustomerHomeViewModel(
         authRepository?.currentStaff?.value?.name?.ifBlank { "Walk-In Guest" } ?: "Walk-In Guest"
 
     fun onToggleWalkInQueue() {
-        val joined = !_uiState.value.isInWalkInQueue
+        val currentlyJoined = _uiState.value.isInWalkInQueue
+        if (currentlyJoined) {
+            val name = currentCustomerName()
+            _uiState.update { it.copy(isInWalkInQueue = false, statusMessage = "Left walk-in queue.") }
+            viewModelScope.launch { shopRepository.leaveWalkInQueue(name) }
+        } else if (_uiState.value.galleryCuts.isEmpty()) {
+            onConfirmJoinQueue("")
+        } else {
+            _uiState.update { it.copy(showJoinQueueSheet = true, statusMessage = null) }
+        }
+    }
+
+    fun onDismissJoinQueue() = _uiState.update { it.copy(showJoinQueueSheet = false) }
+
+    fun onConfirmJoinQueue(cutStyle: String) {
         val name = currentCustomerName()
-        _uiState.update { state ->
-            state.copy(
-                isInWalkInQueue = joined,
-                statusMessage = if (joined) "Joined walk-in queue as $name." else "Left walk-in queue."
+        val cleanStyle = cutStyle.trim()
+        val styleNote = if (cleanStyle.isNotBlank()) " ($cleanStyle)" else ""
+        _uiState.update {
+            it.copy(
+                showJoinQueueSheet = false,
+                isInWalkInQueue = true,
+                statusMessage = "Joined walk-in queue as $name$styleNote."
             )
         }
-        viewModelScope.launch {
-            if (joined) shopRepository.joinWalkInQueue(name) else shopRepository.leaveWalkInQueue(name)
-        }
+        viewModelScope.launch { shopRepository.joinWalkInQueue(name, cleanStyle) }
     }
 
     fun leaveWalkInQueueIfJoined() {

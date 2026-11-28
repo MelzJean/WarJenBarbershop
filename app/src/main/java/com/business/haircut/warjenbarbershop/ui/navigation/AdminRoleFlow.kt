@@ -98,6 +98,7 @@ internal fun AdminRoleFlow(
         adminHomeViewModel.onCloseRoleManagement()
         adminHomeViewModel.onCloseGallery()
         roleManagementViewModel.loadDirectory()
+        galleryViewModel.loadGallery()
         var pollTick = 0
         while (true) {
             adminHomeViewModel.refreshAppointments()
@@ -204,6 +205,7 @@ internal fun AdminRoleFlow(
                 onBackClick = adminHomeViewModel::onCloseGallery
             )
         },
+        cutStyles = galleryState.cuts.map { it.title }.distinct(),
         roleManagementContent = {
             RoleManagementScreen(
                 uiState = roleState,

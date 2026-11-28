@@ -89,6 +89,7 @@ data class AdminHomeUiState(
     val slots: List<TimelineSlot> = emptyList(),
     val showWalkInSheet: Boolean = false,
     val walkInPrefillName: String = "",
+    val walkInPrefillCutStyle: String = "",
     val checkoutSlot: TimelineSlot.InChair? = null,
     val showStationSettings: Boolean = false,
     val showRoleManagement: Boolean = false,

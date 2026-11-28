@@ -49,7 +49,7 @@ class FirebaseRtdbSyncClient(
         val url = "${BackendConfig.firebaseRtdbUrl.trimEnd('/')}/shop/settings/queue.json${authQuery()}"
         val arr = JSONArray()
         entries.forEach { e ->
-            arr.put(JSONObject().put("id", e.id).put("name", e.customerName).put("joined_at", e.joinedAt))
+            arr.put(JSONObject().put("id", e.id).put("name", e.customerName).put("joined_at", e.joinedAt).put("cut_style", e.cutStyle))
         }
         val payload = JSONObject()
             .put("queue_open", isOpen)
@@ -72,7 +72,8 @@ class FirebaseRtdbSyncClient(
                 QueueWaitingEntry(
                     id = o.optString("id"),
                     customerName = o.optString("name", "Walk-In Guest"),
-                    joinedAt = formatTo12Hour(o.optString("joined_at", ""))
+                    joinedAt = formatTo12Hour(o.optString("joined_at", "")),
+                    cutStyle = o.optString("cut_style", "")
                 )
             }
         } else emptyList()

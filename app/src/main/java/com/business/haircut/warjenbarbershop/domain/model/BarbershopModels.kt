@@ -133,5 +133,6 @@ data class StaffClockLog(
 data class QueueWaitingEntry(
     val id: String,
     val customerName: String,
-    val joinedAt: String
+    val joinedAt: String,
+    val cutStyle: String = ""
 )

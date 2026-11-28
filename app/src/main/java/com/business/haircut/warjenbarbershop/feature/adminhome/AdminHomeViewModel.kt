@@ -238,6 +238,7 @@ class AdminHomeViewModel(
                     selectedTab = AdminTab.AGENDA,
                     showWalkInSheet = true,
                     walkInPrefillName = entry.customerName,
+                    walkInPrefillCutStyle = entry.cutStyle,
                     statusMessage = null
                 )
             }
@@ -283,8 +284,8 @@ class AdminHomeViewModel(
     fun onUpdateAppointmentNote(slotId: String, note: String) {
         viewModelScope.launch { agendaRepository.updateAppointmentNote(slotId, note) }
     }
-    fun onAddWalkInClick(prefillName: String = "") = _uiState.update { it.copy(selectedTab = AdminTab.AGENDA, showWalkInSheet = true, walkInPrefillName = prefillName, statusMessage = null) }
-    fun onDismissWalkIn() = _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "") }
+    fun onAddWalkInClick(prefillName: String = "") = _uiState.update { it.copy(selectedTab = AdminTab.AGENDA, showWalkInSheet = true, walkInPrefillName = prefillName, walkInPrefillCutStyle = "", statusMessage = null) }
+    fun onDismissWalkIn() = _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "") }
     fun refreshAppointments(isUserInitiated: Boolean = false) {
         viewModelScope.launch {
             if (isUserInitiated) _uiState.update { it.copy(isRefreshing = true) }
@@ -314,12 +315,13 @@ class AdminHomeViewModel(
     fun onConfirmWalkIn(name: String, serviceSummary: String, time: String) {
         viewModelScope.launch {
             val activeBarberId = staffFilterFlow.value?.first?.ifBlank { "barber-01" } ?: "barber-01"
-            agendaRepository.addWalkIn(name, serviceSummary, 80.0, time, barberId = activeBarberId)
+            val resolvedCut = serviceSummary.trim().ifBlank { "Barber Cut" }
+            agendaRepository.addWalkIn(name, resolvedCut, 80.0, time, barberId = activeBarberId)
             val alreadyInClients = clientRepository?.clients?.value?.any { it.name.equals(name.trim(), ignoreCase = true) } ?: true
             if (!alreadyInClients) {
-                clientRepository?.addClient(name, "", serviceSummary.substringBefore("•").trim())
+                clientRepository?.addClient(name, "", resolvedCut.substringBefore("•").trim())
             }
-            _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", statusMessage = "Added $name at $time.") }
+            _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", statusMessage = "Added $name at $time.") }
         }
     }
 

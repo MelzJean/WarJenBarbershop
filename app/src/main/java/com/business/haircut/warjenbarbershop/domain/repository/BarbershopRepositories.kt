@@ -64,7 +64,7 @@ interface ShopRepository {
     suspend fun toggleWalkInQueue()
     suspend fun setQueueOpen(open: Boolean)
     suspend fun updateWaitingCount(delta: Int)
-    suspend fun joinWalkInQueue(customerName: String)
+    suspend fun joinWalkInQueue(customerName: String, cutStyle: String = "")
     suspend fun leaveWalkInQueue(idOrName: String)
     suspend fun recordClockToggle(staffId: String, staffName: String, roleLabel: String, timeLabel: String): Boolean
     suspend fun setStaffBarberMode(staffId: String, staffName: String, isBarber: Boolean) {}

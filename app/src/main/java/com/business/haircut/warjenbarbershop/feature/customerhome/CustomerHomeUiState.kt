@@ -54,6 +54,7 @@ data class CustomerHomeUiState(
     val notifications: List<CustomerNotificationItem> = emptyList(),
     val showNotificationsSheet: Boolean = false,
     val showBarbersSheet: Boolean = false,
+    val showJoinQueueSheet: Boolean = false,
     val isRefreshing: Boolean = false,
     val selectedTab: CustomerTab = CustomerTab.DISCOVER,
     val statusMessage: String? = null

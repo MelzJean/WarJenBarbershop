@@ -31,6 +31,7 @@ import com.business.haircut.warjenbarbershop.feature.customerhome.CustomerHomeSc
 import com.business.haircut.warjenbarbershop.feature.customerhome.CustomerHomeViewModel
 import com.business.haircut.warjenbarbershop.feature.customerhome.CustomerNotificationsSheet
 import com.business.haircut.warjenbarbershop.feature.customerhome.CustomerTab
+import com.business.haircut.warjenbarbershop.feature.customerhome.JoinQueueCutStyleSheet
 import com.business.haircut.warjenbarbershop.feature.profile.CustomerSettingsScreen
 import com.business.haircut.warjenbarbershop.feature.profile.ProfileScreen
 import com.business.haircut.warjenbarbershop.feature.profile.ProfileViewModel
@@ -167,6 +168,14 @@ internal fun CustomerAppFlow(
         CustomerNotificationsSheet(
             notifications = customerState.notifications,
             onDismiss = customerHomeViewModel::onDismissNotifications
+        )
+    }
+
+    if (customerState.showJoinQueueSheet) {
+        JoinQueueCutStyleSheet(
+            cutStyles = customerState.galleryCuts.map { it.title }.distinct(),
+            onConfirmJoin = customerHomeViewModel::onConfirmJoinQueue,
+            onDismiss = customerHomeViewModel::onDismissJoinQueue
         )
     }
 

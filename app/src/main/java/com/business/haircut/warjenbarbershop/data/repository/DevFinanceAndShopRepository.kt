@@ -135,10 +135,10 @@ class DevShopRepository(
         rtdbSyncClient?.writeQueueState(_queueState.value.isOpen, _queueState.value.estWaitMins, nextCount, _queueEntries.value)
     }
 
-    override suspend fun joinWalkInQueue(customerName: String) {
+    override suspend fun joinWalkInQueue(customerName: String, cutStyle: String) {
         val cleanName = customerName.trim().ifBlank { "Walk-In Guest" }
         val now = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
-        val entry = QueueWaitingEntry("q-${System.currentTimeMillis()}", cleanName, now)
+        val entry = QueueWaitingEntry("q-${System.currentTimeMillis()}", cleanName, now, cutStyle.trim())
         val nextEntries = _queueEntries.value.filterNot { it.customerName.equals(cleanName, ignoreCase = true) } + entry
         _queueEntries.value = nextEntries
         _queueState.update { it.copy(waitingCount = nextEntries.size) }

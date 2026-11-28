@@ -68,6 +68,10 @@ internal fun WalkInQueueSheet(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(entry.customerName, color = WarJenColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            if (entry.cutStyle.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text("Cut Style: ${entry.cutStyle}", color = WarJenColors.AntiqueBrass, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            }
                             if (entry.joinedAt.isNotBlank()) {
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text("Joined at ${entry.joinedAt}", color = WarJenColors.TextSecondary, fontSize = 11.sp)

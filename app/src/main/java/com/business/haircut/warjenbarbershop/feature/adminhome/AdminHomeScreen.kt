@@ -59,7 +59,8 @@ fun AdminHomeScreen(
     onNoteChanged: (String, String) -> Unit = { _, _ -> },
     stationSettingsContent: @Composable () -> Unit = {},
     roleManagementContent: @Composable () -> Unit = {},
-    galleryContent: @Composable () -> Unit = {}
+    galleryContent: @Composable () -> Unit = {},
+    cutStyles: List<String> = emptyList()
 ) {
     if (uiState.showGallery) {
         galleryContent()
@@ -85,6 +86,8 @@ fun AdminHomeScreen(
     if (uiState.showWalkInSheet) {
         QuickWalkInSheet(
             prefillName = uiState.walkInPrefillName,
+            prefillCutStyle = uiState.walkInPrefillCutStyle,
+            cutStyles = cutStyles,
             onConfirmClient = onConfirmWalkIn,
             onDismiss = onDismissWalkIn
         )
