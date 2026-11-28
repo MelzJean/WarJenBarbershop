@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,6 +36,7 @@ import com.business.haircut.warjenbarbershop.core.designsystem.SettingsSectionGr
 import com.business.haircut.warjenbarbershop.core.designsystem.SettingsToggleRow
 import com.business.haircut.warjenbarbershop.core.designsystem.SettingsTopBar
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
+import com.business.haircut.warjenbarbershop.core.platform.ExternalAppLauncher
 import com.business.haircut.warjenbarbershop.ui.theme.WarJenBarbershopTheme
 
 @Composable
@@ -160,10 +162,15 @@ private fun PreferencesGroup(
     onBio: () -> Unit,
     onAction: (String) -> Unit
 ) {
+    val context = LocalContext.current
     SettingsSectionGroup("BOOKING PREFERENCES") {
         SettingsToggleRow("Google Calendar Auto-Sync", "Automatically add booked slots to device", s.calendarAutoSync, onCal)
         SettingsDivider()
-        SettingsArrowRow("Preferred Shop Location", s.preferredShop) { onAction("Shop selector coming soon.") }
+        SettingsArrowRow("Preferred Shop Location", s.preferredShop) {
+            if (!ExternalAppLauncher.openMapsDirections(context, "https://maps.app.goo.gl/iGV5WRptYrmbpMCF8")) {
+                onAction("Could not open Maps for shop location.")
+            }
+        }
         SettingsDivider()
         SettingsToggleRow("Biometric Checkout", "Require Fingerprint / Face Unlock at checkout", s.biometricCheckout, onBio)
     }

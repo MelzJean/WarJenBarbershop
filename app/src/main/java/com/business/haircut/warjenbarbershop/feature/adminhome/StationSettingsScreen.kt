@@ -150,7 +150,9 @@ private fun ChairOperationsGroup(
     onAction: (String) -> Unit
 ) {
     SettingsSectionGroup("CHAIR OPERATIONS & BUFFER") {
-        SettingsArrowRow("Assigned Workstation", s.assignedWorkstation) { onAction("Chair assignment coming soon.") }
+        SettingsArrowRow("Assigned Workstation", s.assignedWorkstation) {
+            onAction("Assigned to ${s.assignedWorkstation}. Manage chairs in Staff Roles.")
+        }
         SettingsDivider()
         SettingsArrowRow("Station Clean Buffer", s.cleanBufferLabel, onClick = onOpenBuffer)
         SettingsDivider()
@@ -170,11 +172,15 @@ private fun ChairOperationsGroup(
 @Composable
 private fun FinancialLedgerGroup(s: StationSettingsState, onToggleStatement: () -> Unit, onAction: (String) -> Unit) {
     SettingsSectionGroup("FINANCIAL LEDGER & PAYOUTS") {
-        SettingsArrowRow("Payout Bank Account", s.payoutBankLabel) { onAction("Bank linking coming soon.") }
+        SettingsArrowRow("Payout Bank Account", s.payoutBankLabel) {
+            onAction("Payouts are currently settled in cash at the shop counter.")
+        }
         SettingsDivider()
         SettingsToggleRow("Daily Closing Statement", "Auto-email daily ledger summary via GAS", s.dailyClosingStatement, onToggleStatement)
         SettingsDivider()
-        SettingsArrowRow("Revenue & Tip Split", s.revenueSplitLabel) { onAction("Split rules coming soon.") }
+        SettingsArrowRow("Revenue & Tip Split", s.revenueSplitLabel) {
+            onAction("Active policy: ${s.revenueSplitLabel}.")
+        }
     }
 }
 

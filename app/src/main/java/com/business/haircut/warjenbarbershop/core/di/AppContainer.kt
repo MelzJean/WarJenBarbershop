@@ -36,7 +36,7 @@ import com.business.haircut.warjenbarbershop.domain.repository.UserRoleRepositor
 class AppContainer(context: Context) {
     private val httpClient = JsonHttpClient()
     val sessionStorage = SessionStorage(context.applicationContext)
-    private val deviceStorageHelper = DeviceStorageHelper(context.applicationContext)
+    val deviceStorageHelper = DeviceStorageHelper(context.applicationContext)
     private val rtdbSyncClient = FirebaseRtdbSyncClient(httpClient, sessionStorage)
     private val sqlApiClient = SqlApiClient(httpClient, sessionStorage)
 

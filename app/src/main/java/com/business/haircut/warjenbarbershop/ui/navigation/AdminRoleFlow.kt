@@ -45,7 +45,13 @@ internal fun AdminRoleFlow(
     }
     val clientsViewModel = flowViewModel { ClientsViewModel(container.clientRepository, container.agendaRepository) }
     val metricsViewModel = flowViewModel {
-        MetricsViewModel(container.financeRepository, container.emailEngineService, container.agendaRepository)
+        MetricsViewModel(
+            container.financeRepository,
+            container.emailEngineService,
+            container.agendaRepository,
+            container.shopRepository,
+            container.deviceStorageHelper
+        )
     }
     val shopViewModel = flowViewModel {
         ShopViewModel(container.shopRepository, container.sessionStorage, container.userRoleRepository, container.agendaRepository)
