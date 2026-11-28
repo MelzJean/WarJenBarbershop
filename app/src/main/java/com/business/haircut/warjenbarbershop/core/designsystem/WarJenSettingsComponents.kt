@@ -156,7 +156,7 @@ fun SettingsDivider() {
 fun SettingsAboutSection(modifier: Modifier = Modifier) {
     var showQrDialog by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
-    val releaseUrl = "https://github.com/MelzJean/WarJenBarbershop/releases/latest"
+    val releaseUrl = "https://github.com/MelzJean/WarJenBarbershop/releases/latest/download/app-release.apk"
 
     if (showQrDialog) {
         AlertDialog(
@@ -181,7 +181,7 @@ fun SettingsAboutSection(modifier: Modifier = Modifier) {
                         )
                     }
                     Text(
-                        text = "Scan this QR code to open GitHub Releases and download the latest APK.",
+                        text = "Scan this QR code to directly download the latest APK (app-release.apk) from GitHub Releases.",
                         color = WarJenColors.TextSecondary,
                         fontSize = 12.sp
                     )
