@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.business.haircut.warjenbarbershop.domain.model.AppointmentStatus
 import com.business.haircut.warjenbarbershop.domain.model.ClientProfile
+import com.business.haircut.warjenbarbershop.domain.model.formatTo12Hour
 import com.business.haircut.warjenbarbershop.domain.repository.AgendaRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ClientRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class ClientsViewModel(
     private val clientRepository: ClientRepository,
@@ -104,6 +106,29 @@ class ClientsViewModel(
 
     fun onEditFormulaClick(client: ClientRecord) =
         _uiState.update { it.copy(editingClient = client, statusMessage = null) }
+
+    fun onSelectClientHistory(client: ClientRecord) {
+        val appts = agendaRepository?.appointments?.value.orEmpty()
+        val history = appts
+            .filter { it.clientName.equals(client.name, ignoreCase = true) || it.clientId == client.id }
+            .reversed()
+            .map { a ->
+                CustomerHistoryEntry(
+                    id = a.id,
+                    serviceTitle = a.serviceTitle,
+                    dateText = a.endTime.ifBlank { "Today" },
+                    timeText = formatTo12Hour(a.startTime),
+                    statusLabel = a.status.name.replace('_', ' '),
+                    priceText = String.format(Locale.US, "₱%.2f", a.priceAmount)
+                )
+            }
+        _uiState.update {
+            it.copy(selectedHistoryClient = client, selectedHistoryItems = history, statusMessage = null)
+        }
+    }
+
+    fun onDismissClientHistory() =
+        _uiState.update { it.copy(selectedHistoryClient = null, selectedHistoryItems = emptyList()) }
 
     fun onDismissEditFormula() = _uiState.update { it.copy(editingClient = null) }
 

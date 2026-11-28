@@ -91,6 +91,7 @@ internal fun AdminRoleFlow(
         adminState.checkoutSlot != null ||
         adminState.showQueueSheet ||
         adminState.showWalkInSheet ||
+        clientsState.selectedHistoryClient != null ||
         clientsState.showAddClientSheet ||
         clientsState.editingClient != null ||
         metricsState.showWithdrawSheet ||
@@ -112,6 +113,7 @@ internal fun AdminRoleFlow(
             adminState.checkoutSlot != null -> adminHomeViewModel.onDismissCheckout()
             adminState.showQueueSheet -> adminHomeViewModel.onDismissQueueSheet()
             adminState.showWalkInSheet -> adminHomeViewModel.onDismissWalkIn()
+            clientsState.selectedHistoryClient != null -> clientsViewModel.onDismissClientHistory()
             clientsState.showAddClientSheet -> clientsViewModel.onDismissAddClient()
             clientsState.editingClient != null -> clientsViewModel.onDismissEditFormula()
             metricsState.showWithdrawSheet -> metricsViewModel.onDismissWithdraw()
@@ -205,6 +207,7 @@ internal fun AdminRoleFlow(
                 onDismissSignOutDialog = adminHomeViewModel::onDismissSignOutDialog,
                 onConfirmSignOut = { adminHomeViewModel.onConfirmStationSignOut(onSignedOut = onSignedOut) },
                 canManageRoles = effectiveAdminState.canManageRoles,
+                onToggleAvailableAsBarber = adminHomeViewModel::onToggleAvailableAsBarber,
                 onOpenRoleManagement = adminHomeViewModel::onOpenRoleManagement
             )
         },
@@ -217,7 +220,9 @@ internal fun AdminRoleFlow(
                 onEditFormulaClick = clientsViewModel::onEditFormulaClick, onDismissEditFormula = clientsViewModel::onDismissEditFormula,
                 onSaveFormula = clientsViewModel::onSaveFormula,
                 onDismissAddClient = clientsViewModel::onDismissAddClient,
-                onCreateClient = clientsViewModel::onCreateClient
+                onCreateClient = clientsViewModel::onCreateClient,
+                onClientClick = clientsViewModel::onSelectClientHistory,
+                onDismissHistory = clientsViewModel::onDismissClientHistory
             )
         },
         metricsContent = {

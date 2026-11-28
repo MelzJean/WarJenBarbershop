@@ -122,10 +122,13 @@ internal fun CustomerAppFlow(
         }
     }
 
-    val availableBarbers = roleState.users
-        .filter { it.role != UserRole.CUSTOMER }
-        .map { it.fullName.ifBlank { it.email } }
-        .ifEmpty { customerState.barbers.map { it.name } }
+    val availableBarbers = customerState.barbers
+        .map { it.name }
+        .ifEmpty {
+            roleState.users
+                .filter { it.role == UserRole.BARBER }
+                .map { it.fullName.ifBlank { it.email } }
+        }
 
     if (customerState.showBarbersSheet) {
         CustomerBarbersSheet(

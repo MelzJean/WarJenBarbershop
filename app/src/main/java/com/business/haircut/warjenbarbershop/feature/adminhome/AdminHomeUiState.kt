@@ -5,7 +5,7 @@ import com.business.haircut.warjenbarbershop.domain.model.QueueWaitingEntry
 
 enum class AdminTab(val label: String) {
     AGENDA("Agenda"),
-    CLIENTS("Clients"),
+    CLIENTS("Customer"),
     METRICS("Metrics"),
     SHOP("Shop")
 }
@@ -61,6 +61,7 @@ data class StationSettingsState(
     val assignedWorkstation: String = "Chair 01",
     val cleanBufferLabel: String = "10 mins auto-blocked between appointments",
     val autoMarkNoShows: Boolean = true,
+    val availableAsBarber: Boolean = true,
     val payoutBankLabel: String = "No bank account linked",
     val dailyClosingStatement: Boolean = true,
     val revenueSplitLabel: String = "100% Tips to Barber • 70/30 Service Split",

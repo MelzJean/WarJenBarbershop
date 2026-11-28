@@ -30,6 +30,16 @@ data class ClientRecord(
 )
 
 @Immutable
+data class CustomerHistoryEntry(
+    val id: String,
+    val serviceTitle: String,
+    val dateText: String,
+    val timeText: String,
+    val statusLabel: String,
+    val priceText: String
+)
+
+@Immutable
 data class ClientsUiState(
     val totalRecords: Int = 0,
     val chairLabel: String = "Chair 01",
@@ -37,6 +47,8 @@ data class ClientsUiState(
     val selectedFilter: ClientFilter = ClientFilter.ALL,
     val clients: List<ClientRecord> = emptyList(),
     val editingClient: ClientRecord? = null,
+    val selectedHistoryClient: ClientRecord? = null,
+    val selectedHistoryItems: List<CustomerHistoryEntry> = emptyList(),
     val showAddClientSheet: Boolean = false,
     val statusMessage: String? = null
 )

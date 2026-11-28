@@ -249,7 +249,7 @@ class AdminHomeViewModel(
         val staffId = filter?.first?.ifBlank { "admin-01" } ?: "admin-01"
         val currentAdminName = authRepository?.currentStaff?.value?.name?.ifBlank { "Admin" } ?: "Admin"
         val staffName = filter?.second?.ifBlank { currentAdminName } ?: currentAdminName
-        val roleLabel = if (filter == null) "Admin" else "Barber"
+        val roleLabel = if (filter != null || _uiState.value.stationSettings.availableAsBarber) "Barber" else "Manager"
         val now = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
         viewModelScope.launch {
             val clockedIn = shopRepository?.recordClockToggle(staffId, staffName, roleLabel, now) ?: return@launch
@@ -259,6 +259,23 @@ class AdminHomeViewModel(
                     statusMessage = if (clockedIn) "Clocked in at $now." else "Clocked out at $now."
                 )
             }
+        }
+    }
+
+    fun onToggleAvailableAsBarber() {
+        val next = !_uiState.value.stationSettings.availableAsBarber
+        val filter = staffFilterFlow.value
+        val staffId = filter?.first?.ifBlank { "admin-01" } ?: "admin-01"
+        val currentAdminName = authRepository?.currentStaff?.value?.name?.ifBlank { "Admin" } ?: "Admin"
+        val staffName = filter?.second?.ifBlank { currentAdminName } ?: currentAdminName
+        _uiState.update {
+            it.copy(
+                stationSettings = it.stationSettings.copy(availableAsBarber = next),
+                statusMessage = if (next) "Available as barber when clocked in." else "Admin-only mode: hidden from barber list."
+            )
+        }
+        viewModelScope.launch {
+            shopRepository?.setStaffBarberMode(staffId, staffName, next)
         }
     }
 

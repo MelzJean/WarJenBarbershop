@@ -42,8 +42,19 @@ fun ClientsScreen(
     onDismissEditFormula: () -> Unit = {},
     onSaveFormula: (String, String) -> Unit = { _, _ -> },
     onDismissAddClient: () -> Unit = {},
-    onCreateClient: (String, String, String) -> Unit = { _, _, _ -> }
+    onCreateClient: (String, String, String) -> Unit = { _, _, _ -> },
+    onClientClick: (ClientRecord) -> Unit = {},
+    onDismissHistory: () -> Unit = {}
 ) {
+    uiState.selectedHistoryClient?.let { historyClient ->
+        CustomerHistoryView(
+            client = historyClient,
+            items = uiState.selectedHistoryItems,
+            onBackClick = onDismissHistory,
+            modifier = modifier
+        )
+        return
+    }
     if (uiState.showAddClientSheet) {
         AddClientSheet(onCreateClient = onCreateClient, onDismiss = onDismissAddClient)
     }
@@ -93,7 +104,8 @@ fun ClientsScreen(
                                 client = client,
                                 onCallClick = { onCallClientClick(client) },
                                 onBookNextCutClick = { onBookNextCutClick(client) },
-                                onEditFormulaClick = { onEditFormulaClick(client) }
+                                onEditFormulaClick = { onEditFormulaClick(client) },
+                                onClick = { onClientClick(client) }
                             )
                         }
                     }
@@ -127,7 +139,8 @@ fun ClientsScreen(
                             client = client,
                             onCallClick = { onCallClientClick(client) },
                             onBookNextCutClick = { onBookNextCutClick(client) },
-                            onEditFormulaClick = { onEditFormulaClick(client) }
+                            onEditFormulaClick = { onEditFormulaClick(client) },
+                            onClick = { onClientClick(client) }
                         )
                     }
                 }

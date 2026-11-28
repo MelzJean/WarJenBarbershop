@@ -2,6 +2,7 @@ package com.business.haircut.warjenbarbershop.feature.clients
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,6 +23,7 @@ internal fun ClientCard(
     @Suppress("UNUSED_PARAMETER") onCallClick: () -> Unit,
     @Suppress("UNUSED_PARAMETER") onBookNextCutClick: () -> Unit,
     @Suppress("UNUSED_PARAMETER") onEditFormulaClick: () -> Unit = {},
+    onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -30,6 +32,7 @@ internal fun ClientCard(
             .clip(RoundedCornerShape(8.dp))
             .background(WarJenColors.SurfaceSlate)
             .border(1.dp, WarJenColors.BorderHairline, RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Text(

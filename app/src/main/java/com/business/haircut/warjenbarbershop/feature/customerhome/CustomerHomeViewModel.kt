@@ -50,8 +50,17 @@ class CustomerHomeViewModel(
             }
             val shopBarbers = directory
                 .filter { it.role != UserRole.CUSTOMER }
-                .map { user ->
+                .mapNotNull { user ->
                     val displayName = user.fullName.ifBlank { user.email.substringBefore("@") }
+                    val matchingLog = clockLogs.firstOrNull {
+                        it.staffId == user.id ||
+                            it.staffName.equals(displayName, ignoreCase = true) ||
+                            (user.role == UserRole.ADMIN && it.staffId == "admin-01")
+                    }
+                    val isOnline = matchingLog?.isClockedIn == true
+                    val isManagerOnly = (user.role == UserRole.ADMIN || user.role == UserRole.CO_ADMIN) &&
+                        matchingLog?.roleLabel.equals("Manager", ignoreCase = true)
+                    if (!isOnline || isManagerOnly) return@mapNotNull null
                     val initials = displayName.split(" ")
                         .filter { it.isNotBlank() }
                         .take(2)
@@ -72,24 +81,17 @@ class CustomerHomeViewModel(
                     } else {
                         "★ ${String.format(Locale.US, "%.1f", ratings.average())} (${ratings.size})"
                     }
-                    val isOnline = clockLogs.any {
-                        it.isClockedIn && (
-                            it.staffId == user.id ||
-                                it.staffName.equals(displayName, ignoreCase = true) ||
-                                (user.role == UserRole.ADMIN && it.staffId == "admin-01")
-                            )
-                    }
                     BarberShowcaseItem(
                         id = user.id,
                         initials = initials,
                         name = displayName,
                         role = roleLabel,
                         rating = ratingText,
-                        nextSlot = if (isOnline) "Online" else if (queue.isOpen) "Available" else "Offline",
+                        nextSlot = "Online",
                         isFeatured = user.role == UserRole.ADMIN
                     )
                 }.ifEmpty {
-                    clockLogs.filter { it.isClockedIn }.map { log ->
+                    clockLogs.filter { it.isClockedIn && !it.roleLabel.equals("Manager", ignoreCase = true) }.map { log ->
                         val name = log.staffName.ifBlank { "WarJen Barber" }
                         val initials = name.split(" ").filter { it.isNotBlank() }.take(2)
                             .mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "WJ" }

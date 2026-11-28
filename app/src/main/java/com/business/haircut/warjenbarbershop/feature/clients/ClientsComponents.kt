@@ -53,14 +53,14 @@ internal fun ClientsHeader(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Clients",
+                text = "Customers",
                 color = WarJenColors.TextPrimary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = "$totalRecords client records • $chairLabel",
+                text = "$totalRecords customer records • $chairLabel",
                 color = WarJenColors.TextSecondary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium

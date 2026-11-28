@@ -178,6 +178,22 @@ class DevShopRepository(
         return nextClockedIn
     }
 
+    override suspend fun setStaffBarberMode(staffId: String, staffName: String, isBarber: Boolean) {
+        val existing = _clockLogs.value.firstOrNull { it.staffId == staffId }
+        val updatedEntry = StaffClockLog(
+            staffId = staffId,
+            staffName = existing?.staffName?.ifBlank { staffName } ?: staffName,
+            roleLabel = if (isBarber) "Barber" else "Manager",
+            isClockedIn = existing?.isClockedIn ?: false,
+            clockInTime = existing?.clockInTime.orEmpty(),
+            clockOutTime = existing?.clockOutTime.orEmpty()
+        )
+        val nextList = _clockLogs.value.filterNot { it.staffId == staffId } + updatedEntry
+        _clockLogs.value = nextList
+        savePersistedClockLogs(nextList)
+        rtdbSyncClient?.writeClockLog(updatedEntry)
+    }
+
     override suspend fun updateChairState(chairId: String, status: String, clientName: String) {
         val ts = System.currentTimeMillis()
         _chairState.value = LiveChairState(chairId, status, clientName, ts)

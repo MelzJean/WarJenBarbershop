@@ -59,6 +59,7 @@ fun StationSettingsScreen(
     onDismissSignOutDialog: () -> Unit = {},
     onConfirmSignOut: () -> Unit = {},
     canManageRoles: Boolean = true,
+    onToggleAvailableAsBarber: () -> Unit = {},
     onOpenRoleManagement: () -> Unit = {}
 ) {
     if (settings.showBufferSheet) BufferTimeSheet(onSelectBuffer = onSaveBuffer, onDismiss = onDismissBufferSheet)
@@ -86,7 +87,7 @@ fun StationSettingsScreen(
                         modifier = Modifier.weight(0.5f).fillMaxHeight().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        ChairOperationsGroup(settings, onToggleAutoNoShows, onOpenBufferSheet, onActionClick)
+                        ChairOperationsGroup(settings, canManageRoles, onToggleAutoNoShows, onToggleAvailableAsBarber, onOpenBufferSheet, onActionClick)
                         FinancialLedgerGroup(settings, onToggleDailyStatement, onActionClick)
                     }
                     Column(
@@ -124,7 +125,7 @@ fun StationSettingsScreen(
                             .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        ChairOperationsGroup(settings, onToggleAutoNoShows, onOpenBufferSheet, onActionClick)
+                        ChairOperationsGroup(settings, canManageRoles, onToggleAutoNoShows, onToggleAvailableAsBarber, onOpenBufferSheet, onActionClick)
                     FinancialLedgerGroup(settings, onToggleDailyStatement, onActionClick)
                     HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet, onOpenNfcSheet)
                     if (canManageRoles) SettingsSectionGroup("TEAM & ROLE ACCESS") { SettingsArrowRow("Role & Staff Access", "Promote barbers or assign Co-Admin", onClick = onOpenRoleManagement) }
@@ -142,7 +143,9 @@ fun StationSettingsScreen(
 @Composable
 private fun ChairOperationsGroup(
     s: StationSettingsState,
+    canManageRoles: Boolean,
     onToggleNoShow: () -> Unit,
+    onToggleAvailableAsBarber: () -> Unit,
     onOpenBuffer: () -> Unit,
     onAction: (String) -> Unit
 ) {
@@ -152,6 +155,15 @@ private fun ChairOperationsGroup(
         SettingsArrowRow("Station Clean Buffer", s.cleanBufferLabel, onClick = onOpenBuffer)
         SettingsDivider()
         SettingsToggleRow("Auto-Mark No-Shows", "Flag client profile if 15 mins late", s.autoMarkNoShows, onToggleNoShow)
+        if (canManageRoles) {
+            SettingsDivider()
+            SettingsToggleRow(
+                "Available as Barber",
+                "Show yourself in customer barber list when clocked in",
+                s.availableAsBarber,
+                onToggleAvailableAsBarber
+            )
+        }
     }
 }
 
