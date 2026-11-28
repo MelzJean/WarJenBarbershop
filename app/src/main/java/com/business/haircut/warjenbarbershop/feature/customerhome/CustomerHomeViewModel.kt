@@ -90,21 +90,6 @@ class CustomerHomeViewModel(
                         nextSlot = "Online",
                         isFeatured = user.role == UserRole.ADMIN
                     )
-                }.ifEmpty {
-                    clockLogs.filter { it.isClockedIn && !it.roleLabel.equals("Manager", ignoreCase = true) }.map { log ->
-                        val name = log.staffName.ifBlank { "WarJen Barber" }
-                        val initials = name.split(" ").filter { it.isNotBlank() }.take(2)
-                            .mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "WJ" }
-                        BarberShowcaseItem(
-                            id = log.staffId,
-                            initials = initials,
-                            name = name,
-                            role = "${log.roleLabel.ifBlank { "Barber" }} • Chair 01",
-                            rating = "New",
-                            nextSlot = "Online",
-                            isFeatured = log.staffId == "admin-01"
-                        )
-                    }
                 }
             val filteredBarbers = if (q.isEmpty()) shopBarbers else shopBarbers.filter {
                 it.name.lowercase().contains(q) || it.role.lowercase().contains(q)
