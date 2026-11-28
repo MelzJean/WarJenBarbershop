@@ -18,15 +18,22 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun InChairTimelineCard(
@@ -36,6 +43,22 @@ internal fun InChairTimelineCard(
     modifier: Modifier = Modifier,
     onNoteChanged: (String) -> Unit = {}
 ) {
+    var noteText by remember(slot.id) { mutableStateOf(slot.note) }
+    var isFocused by remember(slot.id) { mutableStateOf(false) }
+
+    LaunchedEffect(slot.note, isFocused) {
+        if (!isFocused && slot.note != noteText) {
+            noteText = slot.note
+        }
+    }
+
+    LaunchedEffect(noteText, slot.id) {
+        if (noteText != slot.note) {
+            delay(450L)
+            onNoteChanged(noteText)
+        }
+    }
+
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
@@ -77,16 +100,24 @@ internal fun InChairTimelineCard(
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Note: ", color = WarJenColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Box(modifier = Modifier.weight(1f)) {
-                    if (slot.note.isEmpty()) {
+                    if (noteText.isEmpty()) {
                         Text("Tap to add cut note...", color = WarJenColors.TextMuted, fontSize = 11.sp)
                     }
                     BasicTextField(
-                        value = slot.note,
-                        onValueChange = onNoteChanged,
+                        value = noteText,
+                        onValueChange = { noteText = it },
                         textStyle = TextStyle(color = WarJenColors.TextPrimary, fontSize = 11.sp),
                         cursorBrush = SolidColor(WarJenColors.AntiqueBrass),
                         keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { focusState ->
+                                val nowFocused = focusState.isFocused
+                                if (isFocused && !nowFocused && noteText != slot.note) {
+                                    onNoteChanged(noteText)
+                                }
+                                isFocused = nowFocused
+                            }
                     )
                 }
             }
@@ -116,7 +147,10 @@ internal fun InChairTimelineCard(
                     .height(34.dp)
                     .clip(RoundedCornerShape(4.dp))
                     .background(WarJenColors.AntiqueBrass)
-                    .clickable(onClick = onCompleteCutClick),
+                    .clickable {
+                        if (noteText != slot.note) onNoteChanged(noteText)
+                        onCompleteCutClick()
+                    },
                 contentAlignment = Alignment.Center
             ) {
                 Text(text = "Complete Cut", color = WarJenColors.Obsidian, fontSize = 12.sp, fontWeight = FontWeight.Bold)
