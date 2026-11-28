@@ -27,6 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
+import com.business.haircut.warjenbarbershop.core.designsystem.spotlightTarget
 import com.business.haircut.warjenbarbershop.ui.theme.WarJenBarbershopTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,7 +129,7 @@ fun AdminHomeScreen(
                 containerColor = WarJenColors.Obsidian,
                 floatingActionButton = {
                     if (uiState.selectedTab == AdminTab.AGENDA) {
-                        AdminPlusFab(onClick = onAddWalkInClick)
+                        AdminPlusFab(onClick = onAddWalkInClick, modifier = Modifier.spotlightTarget("admin_add_walkin"))
                     }
                 },
                 bottomBar = {
@@ -180,7 +181,9 @@ fun AdminHomeScreen(
                                 ) {
                                 item(key = "metrics") { MetricSnapshotRow(uiState = uiState) }
                                 item(key = "date-chips") {
-                                    DateFilterChipsRow(selectedDate = uiState.selectedDate, onDateSelected = onDateSelected)
+                                    Box(modifier = Modifier.spotlightTarget("admin_date_filter")) {
+                                        DateFilterChipsRow(selectedDate = uiState.selectedDate, onDateSelected = onDateSelected)
+                                    }
                                 }
                                 if (uiState.selectedDate == DateFilter.VIEW_CALENDAR) {
                                     item(key = "calendar") {

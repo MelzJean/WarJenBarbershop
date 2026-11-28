@@ -1,12 +1,20 @@
 package com.business.haircut.warjenbarbershop.ui.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.business.haircut.warjenbarbershop.core.designsystem.ProvideSpotlightRegistry
+import com.business.haircut.warjenbarbershop.core.designsystem.SpotlightCoachMarkOverlay
+import com.business.haircut.warjenbarbershop.core.designsystem.SpotlightStep
 import com.business.haircut.warjenbarbershop.core.di.LocalAppContainer
 import kotlinx.coroutines.delay
 import com.business.haircut.warjenbarbershop.domain.model.AppRole
@@ -66,6 +74,17 @@ internal fun AdminRoleFlow(
     val roleState by roleManagementViewModel.uiState.collectAsStateWithLifecycle()
     val galleryState by galleryViewModel.uiState.collectAsStateWithLifecycle()
     val tabHistory = remember { mutableStateListOf<AdminTab>() }
+    var showWalkthrough by remember {
+        mutableStateOf(!container.sessionStorage.hasCompletedWalkthrough(isStaff = true))
+    }
+    val staffTourSteps = remember {
+        listOf(
+            SpotlightStep("admin_clock_in", "Clock In & Duty Status", "Toggle your duty status so customers can see you as ready for bookings.", isCircular = true),
+            SpotlightStep("admin_date_filter", "Today & Calendar View", "Switch between today's schedule and the full calendar to check bookings."),
+            SpotlightStep("admin_add_walkin", "Add a Walk-In Booking", "Tap the plus button to quickly log a walk-in or schedule a customer's cut.", isCircular = true),
+            SpotlightStep("admin_nav_shop", "Shop, Metrics & Settings", "Open Shop to manage services, staff roles, or replay this tour in Settings.")
+        )
+    }
 
     LaunchedEffect(role) {
         tabHistory.clear()
@@ -149,7 +168,9 @@ internal fun AdminRoleFlow(
     }
     val effectiveShopState = shopState.copy(canManageRoles = !isBarber)
 
-    AdminHomeScreen(
+    ProvideSpotlightRegistry { spotlightRegistry ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            AdminHomeScreen(
         uiState = effectiveAdminState,
         onDateSelected = adminHomeViewModel::onDateSelected,
         onTabSelected = selectAdminTab,
@@ -219,7 +240,12 @@ internal fun AdminRoleFlow(
                 onConfirmSignOut = { adminHomeViewModel.onConfirmStationSignOut(onSignedOut = onSignedOut) },
                 canManageRoles = effectiveAdminState.canManageRoles,
                 onToggleAvailableAsBarber = adminHomeViewModel::onToggleAvailableAsBarber,
-                onOpenRoleManagement = adminHomeViewModel::onOpenRoleManagement
+                onOpenRoleManagement = adminHomeViewModel::onOpenRoleManagement,
+                onReplayTour = {
+                    adminHomeViewModel.onCloseStationSettings()
+                    adminHomeViewModel.onTabSelected(AdminTab.AGENDA)
+                    showWalkthrough = true
+                }
             )
         },
         clientsContent = {
@@ -256,4 +282,17 @@ internal fun AdminRoleFlow(
             )
         }
     )
+
+            if (showWalkthrough && adminState.selectedTab == AdminTab.AGENDA && !hasAdminBackTarget) {
+                SpotlightCoachMarkOverlay(
+                    steps = staffTourSteps,
+                    registry = spotlightRegistry,
+                    onFinish = {
+                        container.sessionStorage.setWalkthroughCompleted(isStaff = true, completed = true)
+                        showWalkthrough = false
+                    }
+                )
+            }
+        }
+    }
 }

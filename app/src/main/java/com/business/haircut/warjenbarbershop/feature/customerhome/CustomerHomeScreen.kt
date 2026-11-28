@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
+import com.business.haircut.warjenbarbershop.core.designsystem.spotlightTarget
 import com.business.haircut.warjenbarbershop.domain.model.GalleryCutItem
 import com.business.haircut.warjenbarbershop.ui.theme.WarJenBarbershopTheme
 
@@ -105,10 +106,14 @@ fun CustomerHomeScreen(
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 if (uiState.services.isNotEmpty()) {
-                                    SignatureServicesSection(uiState.services, onServiceClick)
+                                    Box(modifier = Modifier.spotlightTarget("customer_services")) {
+                                        SignatureServicesSection(uiState.services, onServiceClick)
+                                    }
                                 }
                                 if (uiState.galleryCuts.isNotEmpty()) {
-                                    CustomerDiscoverGalleryRow(uiState.galleryCuts, onGalleryCutClick)
+                                    Box(modifier = Modifier.spotlightTarget("customer_gallery")) {
+                                        CustomerDiscoverGalleryRow(uiState.galleryCuts, onGalleryCutClick)
+                                    }
                                 }
                                 uiState.statusMessage?.let { msg ->
                                     Text(text = msg, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -167,13 +172,17 @@ fun CustomerHomeScreen(
                                     RecentCutRebookCard(uiState.recentCutTitle, uiState.recentCutSubtitle, uiState.recentCutPrice, onBookAgainClick)
                                 }
                                 if (uiState.services.isNotEmpty()) {
-                                    SignatureServicesSection(uiState.services, onServiceClick)
+                                    Box(modifier = Modifier.spotlightTarget("customer_services")) {
+                                        SignatureServicesSection(uiState.services, onServiceClick)
+                                    }
                                 }
                                 uiState.statusMessage?.let { msg ->
                                     Text(text = msg, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                                 }
                                 if (uiState.galleryCuts.isNotEmpty()) {
-                                    CustomerDiscoverGalleryRow(uiState.galleryCuts, onGalleryCutClick)
+                                    Box(modifier = Modifier.spotlightTarget("customer_gallery")) {
+                                        CustomerDiscoverGalleryRow(uiState.galleryCuts, onGalleryCutClick)
+                                    }
                                     Spacer(modifier = Modifier.height(16.dp))
                                 }
                             }

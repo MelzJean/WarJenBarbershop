@@ -39,6 +39,12 @@ class SessionStorage(context: Context) {
     fun isBiometricEnabled(): Boolean = credPrefs.getBoolean(KEY_BIOMETRIC_ENABLED, false)
     fun setBiometricEnabled(enabled: Boolean) = credPrefs.edit().putBoolean(KEY_BIOMETRIC_ENABLED, enabled).apply()
 
+    fun hasCompletedWalkthrough(isStaff: Boolean): Boolean =
+        prefs.getBoolean(if (isStaff) KEY_WALKTHROUGH_STAFF else KEY_WALKTHROUGH_CUSTOMER, false)
+
+    fun setWalkthroughCompleted(isStaff: Boolean, completed: Boolean) =
+        prefs.edit().putBoolean(if (isStaff) KEY_WALKTHROUGH_STAFF else KEY_WALKTHROUGH_CUSTOMER, completed).apply()
+
     suspend fun saveSession(jwtToken: String, staff: StaffUser, refreshToken: String = "") = withContext(Dispatchers.IO) {
         val encryptedJwt = encrypt(jwtToken) ?: ""
         val editor = prefs.edit()
@@ -176,5 +182,7 @@ class SessionStorage(context: Context) {
         const val KEY_CHAIR = "chair_number"
         const val KEY_ROLE = "staff_role"
         const val KEY_FAVORITES = "favorite_barbers"
+        const val KEY_WALKTHROUGH_CUSTOMER = "has_completed_walkthrough_customer"
+        const val KEY_WALKTHROUGH_STAFF = "has_completed_walkthrough_staff"
     }
 }

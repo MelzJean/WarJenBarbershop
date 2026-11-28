@@ -36,6 +36,7 @@ import com.business.haircut.warjenbarbershop.core.designsystem.BellNotificationI
 import com.business.haircut.warjenbarbershop.core.designsystem.ScissorsActionIcon
 import com.business.haircut.warjenbarbershop.core.designsystem.SearchGlassIcon
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
+import com.business.haircut.warjenbarbershop.core.designsystem.spotlightTarget
 
 @Composable
 internal fun CustomerTopBar(
@@ -68,6 +69,7 @@ internal fun CustomerTopBar(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
+                    .spotlightTarget("customer_barbers")
                     .size(36.dp)
                     .clip(CircleShape)
                     .background(WarJenColors.SurfaceSlate)

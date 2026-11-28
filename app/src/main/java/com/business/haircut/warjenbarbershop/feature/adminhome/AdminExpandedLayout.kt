@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
+import com.business.haircut.warjenbarbershop.core.designsystem.spotlightTarget
 
 @Composable
 internal fun ExpandedAdminLayout(
@@ -69,7 +70,9 @@ internal fun ExpandedAdminLayout(
                                 onDecrementWaitingClick = onDecrementWaitingClick
                             )
                             MetricSnapshotRow(uiState = uiState)
-                            DateFilterChipsRow(selectedDate = uiState.selectedDate, onDateSelected = onDateSelected)
+                            Box(modifier = Modifier.spotlightTarget("admin_date_filter")) {
+                                DateFilterChipsRow(selectedDate = uiState.selectedDate, onDateSelected = onDateSelected)
+                            }
                             if (uiState.selectedDate == DateFilter.VIEW_CALENDAR) {
                                 AdminCalendarSection(
                                     selectedDateLabel = uiState.selectedCalendarDate,

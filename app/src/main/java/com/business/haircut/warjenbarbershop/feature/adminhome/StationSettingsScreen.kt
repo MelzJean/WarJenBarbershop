@@ -60,7 +60,8 @@ fun StationSettingsScreen(
     onConfirmSignOut: () -> Unit = {},
     canManageRoles: Boolean = true,
     onToggleAvailableAsBarber: () -> Unit = {},
-    onOpenRoleManagement: () -> Unit = {}
+    onOpenRoleManagement: () -> Unit = {},
+    onReplayTour: () -> Unit = {}
 ) {
     if (settings.showBufferSheet) BufferTimeSheet(onSelectBuffer = onSaveBuffer, onDismiss = onDismissBufferSheet)
     if (settings.showPinSheet) ChangeAccessPinSheet(onSavePin = onSavePin, onDismiss = onDismissPinSheet)
@@ -96,7 +97,7 @@ fun StationSettingsScreen(
                     ) {
                         HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet, onOpenNfcSheet)
                         if (canManageRoles) SettingsSectionGroup("TEAM & ROLE ACCESS") { SettingsArrowRow("Role & Staff Access", "Promote barbers or assign Co-Admin", onClick = onOpenRoleManagement) }
-                        SettingsAboutSection()
+                        SettingsAboutSection(onReplayTour = onReplayTour)
                         statusMessage?.let { Text(it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                         StationSignOutText(onSignOutClick)
                     }
@@ -129,7 +130,7 @@ fun StationSettingsScreen(
                     FinancialLedgerGroup(settings, onToggleDailyStatement, onActionClick)
                     HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet, onOpenNfcSheet)
                     if (canManageRoles) SettingsSectionGroup("TEAM & ROLE ACCESS") { SettingsArrowRow("Role & Staff Access", "Promote barbers or assign Co-Admin", onClick = onOpenRoleManagement) }
-                    SettingsAboutSection()
+                    SettingsAboutSection(onReplayTour = onReplayTour)
                     statusMessage?.let { Text(it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                     StationSignOutText(onSignOutClick)
                     Spacer(modifier = Modifier.height(16.dp))

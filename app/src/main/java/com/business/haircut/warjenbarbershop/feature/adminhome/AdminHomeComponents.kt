@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.business.haircut.warjenbarbershop.core.designsystem.ClockActionIcon
 import com.business.haircut.warjenbarbershop.core.designsystem.SettingsGearIcon
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
+import com.business.haircut.warjenbarbershop.core.designsystem.spotlightTarget
 
 @Composable
 internal fun AdminTopBar(
@@ -90,6 +91,7 @@ internal fun AdminTopBar(
             }
             Box(
                 modifier = Modifier
+                    .spotlightTarget("admin_clock_in")
                     .size(36.dp)
                     .clip(CircleShape)
                     .background(if (isClockedIn) WarJenColors.DevBadgeBg else WarJenColors.SurfaceSlate)

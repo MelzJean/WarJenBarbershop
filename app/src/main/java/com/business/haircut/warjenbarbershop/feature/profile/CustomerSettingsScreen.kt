@@ -57,7 +57,8 @@ fun CustomerSettingsScreen(
     onConfirmClearCache: () -> Unit = {},
     onRequestDeleteAccount: () -> Unit = {},
     onDismissDeleteAccount: () -> Unit = {},
-    onConfirmDeleteAccount: () -> Unit = {}
+    onConfirmDeleteAccount: () -> Unit = {},
+    onReplayTour: () -> Unit = {}
 ) {
     if (settings.showClearCacheDialog) {
         ClearCacheDialog(onConfirm = onConfirmClearCache, onDismiss = onDismissClearCache)
@@ -94,7 +95,7 @@ fun CustomerSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         PrivacyGroup(settings, onToggleFormulaSharing, onClearCacheClick, onActionClick)
-                        SettingsAboutSection()
+                        SettingsAboutSection(onReplayTour = onReplayTour)
                         DeleteAccountBar(onClick = onRequestDeleteAccount)
                         statusMessage?.let { Text(it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                         SettingsFootnote()
@@ -127,7 +128,7 @@ fun CustomerSettingsScreen(
                         AlertsGroup(settings, onToggleAppointmentReminders, onToggleSmsUpdates, onToggleQueueAlerts)
                     PreferencesGroup(settings, onToggleCalendarSync, onToggleBiometricPay, onActionClick)
                     PrivacyGroup(settings, onToggleFormulaSharing, onClearCacheClick, onActionClick)
-                    SettingsAboutSection()
+                    SettingsAboutSection(onReplayTour = onReplayTour)
                     DeleteAccountBar(onClick = onRequestDeleteAccount)
                     statusMessage?.let { Text(it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                     SettingsFootnote()

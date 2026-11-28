@@ -157,7 +157,10 @@ fun SettingsDivider() {
 }
 
 @Composable
-fun SettingsAboutSection(modifier: Modifier = Modifier) {
+fun SettingsAboutSection(
+    modifier: Modifier = Modifier,
+    onReplayTour: (() -> Unit)? = null
+) {
     var showQrDialog by remember { mutableStateOf(false) }
     var saveStatus by remember { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
@@ -237,6 +240,14 @@ fun SettingsAboutSection(modifier: Modifier = Modifier) {
             subtitle = "QR code to download APK from GitHub",
             onClick = { showQrDialog = true }
         )
+        if (onReplayTour != null) {
+            SettingsDivider()
+            SettingsArrowRow(
+                title = "Replay Tour",
+                subtitle = "Walk through the main screen guide again",
+                onClick = onReplayTour
+            )
+        }
     }
 }
 

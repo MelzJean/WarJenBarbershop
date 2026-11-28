@@ -2,6 +2,8 @@ package com.business.haircut.warjenbarbershop.ui.navigation
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,7 +11,11 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.business.haircut.warjenbarbershop.core.designsystem.ProvideSpotlightRegistry
+import com.business.haircut.warjenbarbershop.core.designsystem.SpotlightCoachMarkOverlay
+import com.business.haircut.warjenbarbershop.core.designsystem.SpotlightStep
 import com.business.haircut.warjenbarbershop.core.di.LocalAppContainer
 import com.business.haircut.warjenbarbershop.core.platform.ExternalAppLauncher
 import com.business.haircut.warjenbarbershop.domain.model.AppRole
@@ -67,6 +73,17 @@ internal fun CustomerAppFlow(
     val roleState by roleManagementViewModel.uiState.collectAsStateWithLifecycle()
     val tabHistory = remember { mutableStateListOf<CustomerTab>() }
     var selectedGalleryCut by remember { mutableStateOf<GalleryCutItem?>(null) }
+    var showWalkthrough by remember {
+        mutableStateOf(!container.sessionStorage.hasCompletedWalkthrough(isStaff = false))
+    }
+    val customerTourSteps = remember {
+        listOf(
+            SpotlightStep("customer_services", "Pick a Haircut or Service", "Tap any service card to select your haircut and start booking."),
+            SpotlightStep("customer_barbers", "Choose Your Barber", "Tap the barber icon to see who is on duty and pick your preferred barber.", isCircular = true),
+            SpotlightStep("customer_gallery", "Browse Styles & Book", "Explore men's and women's cut styles or pick a look to lock in your spot."),
+            SpotlightStep("customer_bookings_tab", "Appointments & History", "Open Bookings anytime to view, reschedule, or cancel your upcoming appointment.")
+        )
+    }
 
     LaunchedEffect(role) {
         tabHistory.clear()
@@ -193,7 +210,9 @@ internal fun CustomerAppFlow(
         )
     }
 
-    CustomerHomeScreen(
+    ProvideSpotlightRegistry { spotlightRegistry ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            CustomerHomeScreen(
         uiState = customerState,
         onSearchQueryChanged = customerHomeViewModel::onSearchQueryChanged,
         onTabSelected = selectCustomerTab,
@@ -271,12 +290,30 @@ internal fun CustomerAppFlow(
                         onDismissDeleteAccount = profileViewModel::onDismissDeleteAccount,
                         onConfirmDeleteAccount = {
                             profileViewModel.onConfirmDeleteAccount(onDeleted = onSwitchToStaffPortal)
+                        },
+                        onReplayTour = {
+                            profileViewModel.onCloseSettings()
+                            customerHomeViewModel.onTabSelected(CustomerTab.DISCOVER)
+                            showWalkthrough = true
                         }
                     )
                 }
             )
         }
     )
+
+            if (showWalkthrough && customerState.selectedTab == CustomerTab.DISCOVER && !hasCustomerBackTarget) {
+                SpotlightCoachMarkOverlay(
+                    steps = customerTourSteps,
+                    registry = spotlightRegistry,
+                    onFinish = {
+                        container.sessionStorage.setWalkthroughCompleted(isStaff = false, completed = true)
+                        showWalkthrough = false
+                    }
+                )
+            }
+        }
+    }
 
     selectedGalleryCut?.let { cut ->
         GalleryCutDetailSheet(

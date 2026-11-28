@@ -30,6 +30,7 @@ import com.business.haircut.warjenbarbershop.core.designsystem.NavCalendarIcon
 import com.business.haircut.warjenbarbershop.core.designsystem.NavDiscoverIcon
 import com.business.haircut.warjenbarbershop.core.designsystem.NavPersonIcon
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
+import com.business.haircut.warjenbarbershop.core.designsystem.spotlightTarget
 
 @Composable
 internal fun CustomerBottomBar(
@@ -80,6 +81,7 @@ internal fun CustomerNavigationRail(
 private fun CustomerNavItem(tab: CustomerTab, selected: Boolean, onClick: () -> Unit) {
     Column(
         modifier = Modifier
+            .then(if (tab == CustomerTab.BOOKINGS) Modifier.spotlightTarget("customer_bookings_tab") else Modifier)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),

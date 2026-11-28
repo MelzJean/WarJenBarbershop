@@ -34,6 +34,7 @@ import com.business.haircut.warjenbarbershop.core.designsystem.NavClientsIcon
 import com.business.haircut.warjenbarbershop.core.designsystem.NavMetricsIcon
 import com.business.haircut.warjenbarbershop.core.designsystem.NavShopIcon
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
+import com.business.haircut.warjenbarbershop.core.designsystem.spotlightTarget
 
 @Composable
 internal fun AdminPlusFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -102,6 +103,7 @@ internal fun AdminNavigationRail(
 private fun AdminNavItem(tab: AdminTab, selected: Boolean, onClick: () -> Unit) {
     Column(
         modifier = Modifier
+            .then(if (tab == AdminTab.SHOP) Modifier.spotlightTarget("admin_nav_shop") else Modifier)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
