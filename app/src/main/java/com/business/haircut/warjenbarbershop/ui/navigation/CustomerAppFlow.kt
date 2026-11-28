@@ -73,9 +73,14 @@ internal fun CustomerAppFlow(
         customerHomeViewModel.onTabSelected(CustomerTab.DISCOVER)
         roleManagementViewModel.loadDirectory()
         container.galleryRepository.refreshGallery()
+        var pollTick = 0
         while (true) {
             container.agendaRepository.refreshAppointments()
             container.shopRepository.refreshQueueState()
+            if (pollTick > 0 && pollTick % 5 == 0) {
+                container.userRoleRepository.refreshDirectory()
+            }
+            pollTick++
             delay(2_000L)
         }
     }

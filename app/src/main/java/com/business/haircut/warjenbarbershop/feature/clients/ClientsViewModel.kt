@@ -24,6 +24,7 @@ class ClientsViewModel(
 
     private val _uiState = MutableStateFlow(ClientsUiState())
     val uiState: StateFlow<ClientsUiState> = _uiState.asStateFlow()
+    private var combinedProfiles: List<ClientProfile> = emptyList()
 
     init {
         val apptsFlow = agendaRepository?.appointments ?: MutableStateFlow(emptyList())
@@ -56,11 +57,12 @@ class ClientsViewModel(
                     )
                 }
             profiles + bookingClients
-        }.onEach { combinedProfiles ->
+        }.onEach { profiles ->
+            combinedProfiles = profiles
             _uiState.update { state ->
                 state.copy(
-                    totalRecords = combinedProfiles.size,
-                    clients = filterClients(combinedProfiles, state.searchQuery, state.selectedFilter)
+                    totalRecords = profiles.size,
+                    clients = filterClients(profiles, state.searchQuery, state.selectedFilter)
                 )
             }
         }.launchIn(viewModelScope)
@@ -70,7 +72,7 @@ class ClientsViewModel(
         _uiState.update { state ->
             state.copy(
                 searchQuery = query,
-                clients = filterClients(clientRepository.clients.value, query, state.selectedFilter),
+                clients = filterClients(combinedProfiles, query, state.selectedFilter),
                 statusMessage = null
             )
         }
@@ -80,7 +82,7 @@ class ClientsViewModel(
         _uiState.update { state ->
             state.copy(
                 selectedFilter = filter,
-                clients = filterClients(clientRepository.clients.value, state.searchQuery, filter),
+                clients = filterClients(combinedProfiles, state.searchQuery, filter),
                 statusMessage = null
             )
         }

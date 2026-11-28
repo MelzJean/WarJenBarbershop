@@ -73,9 +73,14 @@ internal fun AdminRoleFlow(
         adminHomeViewModel.onCloseRoleManagement()
         adminHomeViewModel.onCloseGallery()
         roleManagementViewModel.loadDirectory()
+        var pollTick = 0
         while (true) {
             adminHomeViewModel.refreshAppointments()
             container.shopRepository.refreshQueueState()
+            if (pollTick > 0 && pollTick % 5 == 0) {
+                container.userRoleRepository.refreshDirectory()
+            }
+            pollTick++
             delay(2_000L)
         }
     }
