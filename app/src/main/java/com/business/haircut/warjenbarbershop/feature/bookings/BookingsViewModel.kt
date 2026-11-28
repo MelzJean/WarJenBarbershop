@@ -144,7 +144,21 @@ class BookingsViewModel(
         val customerName = authRepository?.currentStaff?.value?.name?.ifBlank { "Customer" } ?: "Customer"
         viewModelScope.launch {
             val saveResult = agendaRepository.addWalkIn(customerName, cleanTitle, parsedPrice, shortTime, scheduledDate, resolvedBarberId)
-            saveResult.onFailure { err ->
+            saveResult.onSuccess {
+                val realAppt = agendaRepository.appointments.value.lastOrNull {
+                    it.status == AppointmentStatus.CONFIRMED &&
+                        it.clientName.equals(customerName, ignoreCase = true) &&
+                        it.serviceTitle.equals(cleanTitle, ignoreCase = true)
+                }
+                if (realAppt != null) {
+                    _uiState.update { st ->
+                        st.copy(
+                            upcoming = st.upcoming?.copy(id = realAppt.id),
+                            confirmedBooking = st.confirmedBooking?.copy(id = realAppt.id)
+                        )
+                    }
+                }
+            }.onFailure { err ->
                 _uiState.update { it.copy(statusMessage = "Booking sync failed: ${err.message ?: "Check Supabase RLS/columns"}") }
             }
             val alreadyInClients = clientRepository?.clients?.value?.any { it.name.equals(customerName, ignoreCase = true) } ?: true
@@ -182,13 +196,14 @@ class BookingsViewModel(
     fun onConfirmReschedule(newSlot: String) {
         val current = _uiState.value.upcoming ?: return
         val shortTime = newSlot.substringAfter("•", newSlot).trim()
+        val targetId = resolveAppointmentId(current)
         viewModelScope.launch {
-            agendaRepository.rescheduleAppointment(current.id, shortTime)
+            agendaRepository.rescheduleAppointment(targetId, shortTime)
             emailEngineService.sendCancellationOrReschedule("", current.serviceSummary, newSlot)
         }
         _uiState.update { state ->
             state.copy(
-                upcoming = current.copy(dateTimeText = newSlot, countdownLabel = "RESCHEDULED"),
+                upcoming = current.copy(id = targetId, dateTimeText = newSlot, countdownLabel = "RESCHEDULED"),
                 showRescheduleSheet = false,
                 statusMessage = "Appointment rescheduled to $newSlot."
             )
@@ -197,8 +212,10 @@ class BookingsViewModel(
 
     fun onCancelBookingClick() {
         val current = _uiState.value.upcoming ?: return
+        val targetId = resolveAppointmentId(current)
         viewModelScope.launch {
-            agendaRepository.cancelAppointment(current.id)
+            agendaRepository.cancelAppointment(targetId)
+            agendaRepository.refreshAppointments()
             emailEngineService.sendCancellationOrReschedule("", current.serviceSummary, "CANCELLED")
         }
         _uiState.update { state ->
@@ -208,6 +225,16 @@ class BookingsViewModel(
                 statusMessage = "Booking cancelled."
             )
         }
+    }
+
+    private fun resolveAppointmentId(booking: UpcomingBooking): String {
+        val appts = agendaRepository.appointments.value
+        appts.firstOrNull { it.id == booking.id }?.let { return it.id }
+        val serviceTitle = booking.serviceSummary.substringBefore("•").trim()
+        return appts.lastOrNull {
+            it.status != AppointmentStatus.CANCELLED &&
+                it.serviceTitle.equals(serviceTitle, ignoreCase = true)
+        }?.id ?: booking.id
     }
 
     fun onRebookClick(item: PastBookingItem) = openBookingFlow(initialService = item.serviceTitle)
