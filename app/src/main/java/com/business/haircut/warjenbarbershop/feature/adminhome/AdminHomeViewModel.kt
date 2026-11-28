@@ -295,12 +295,14 @@ class AdminHomeViewModel(
                 val scoped = filterForStaff(agendaRepository.appointments.value, staffFilterFlow.value)
                 scoped.forEach { appt ->
                     val prev = previousById[appt.id]
+                    val datePart = appt.endTime.ifBlank { todayDateLabel() }
+                    val whenLabel = "$datePart • ${formatTo12Hour(appt.startTime)}"
                     when {
                         prev == null && appt.status == AppointmentStatus.CONFIRMED -> {
-                            adminNotifier?.notify("New Booking", "${appt.clientName} • ${appt.serviceTitle} (${appt.startTime})")
+                            adminNotifier?.notify("New Booking", "${appt.clientName} • ${appt.serviceTitle} ($whenLabel)")
                         }
                         prev != null && prev.status != AppointmentStatus.CANCELLED && appt.status == AppointmentStatus.CANCELLED -> {
-                            adminNotifier?.notify("Booking Cancelled", "${appt.clientName} • ${appt.serviceTitle} (${appt.startTime})")
+                            adminNotifier?.notify("Booking Cancelled", "${appt.clientName} • ${appt.serviceTitle} ($whenLabel)")
                         }
                     }
                 }
