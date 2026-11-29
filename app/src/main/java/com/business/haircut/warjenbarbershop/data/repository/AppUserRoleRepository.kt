@@ -20,7 +20,7 @@ class AppUserRoleRepository(
     private val sessionStorage: SessionStorage? = null
 ) : UserRoleRepository {
 
-    private val _currentRole = MutableStateFlow(sessionStorage?.loadCachedRole())
+    private val _currentRole = MutableStateFlow<AppRole?>(null)
     override val currentRole: StateFlow<AppRole?> = _currentRole.asStateFlow()
 
     private val _directory = MutableStateFlow<List<UserDirectoryEntry>>(emptyList())

@@ -23,7 +23,14 @@ class StaffLoginViewModel(
     private val onClearSessionCaches: () -> Unit = {}
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(StaffLoginUiState(setupId = sessionStorage?.getSupabaseUid().orEmpty()))
+    private val _uiState = MutableStateFlow(
+        StaffLoginUiState(
+            setupId = sessionStorage?.getSupabaseUid().orEmpty(),
+            isRestoringSession = !sessionStorage?.getSupabaseUid().isNullOrBlank() &&
+                !sessionStorage?.getSupabaseAccessToken().isNullOrBlank() &&
+                supabaseAuthClient != null
+        )
+    )
     val uiState: StateFlow<StaffLoginUiState> = _uiState.asStateFlow()
 
     init {
@@ -34,6 +41,7 @@ class StaffLoginViewModel(
                 sessionStorage?.clear()
                 authRepository.signOut()
                 userRoleRepository.clearRole()
+                _uiState.update { it.copy(isRestoringSession = false) }
                 return@launch
             }
             val refreshed = supabaseAuthClient.refreshSession()
@@ -42,6 +50,7 @@ class StaffLoginViewModel(
                 userRoleRepository.clearRole()
                 _uiState.update {
                     it.copy(
+                        isRestoringSession = false,
                         isSignedIn = false,
                         setupId = "",
                         statusMessage = "Could not restore your session. Please try again."
@@ -57,6 +66,7 @@ class StaffLoginViewModel(
                 userRoleRepository.clearRole()
                 _uiState.update {
                     it.copy(
+                        isRestoringSession = false,
                         isSignedIn = false,
                         setupId = verifiedUid,
                         statusMessage = "Could not check your role. Please try again."
@@ -64,7 +74,7 @@ class StaffLoginViewModel(
                 }
                 return@launch
             }
-            _uiState.update { it.copy(isSignedIn = true, setupId = verifiedUid, statusMessage = null) }
+            _uiState.update { it.copy(isRestoringSession = false, isSignedIn = true, setupId = verifiedUid, statusMessage = null) }
         }
     }
 
