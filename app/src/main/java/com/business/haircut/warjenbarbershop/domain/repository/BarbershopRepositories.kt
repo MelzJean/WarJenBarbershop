@@ -24,6 +24,7 @@ interface AuthRepository {
     suspend fun sendPasswordResetEmail(email: String): Result<Unit>
     suspend fun restoreSession(): StaffUser? = null
     suspend fun signOut()
+    suspend fun deleteAccount(idToken: String): Result<Unit> = Result.success(Unit)
 }
 
 interface AgendaRepository {

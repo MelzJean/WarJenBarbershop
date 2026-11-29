@@ -177,7 +177,7 @@ private fun FinancialLedgerGroup(s: StationSettingsState, onToggleStatement: () 
             onAction("Payouts are currently settled in cash at the shop counter.")
         }
         SettingsDivider()
-        SettingsToggleRow("Daily Closing Statement", "Auto-email daily ledger summary via GAS", s.dailyClosingStatement, onToggleStatement)
+        SettingsToggleRow("Daily Closing Statement", "Save daily closing summary preference", s.dailyClosingStatement, onToggleStatement)
         SettingsDivider()
         SettingsArrowRow("Revenue & Tip Split", s.revenueSplitLabel) {
             onAction("Active policy: ${s.revenueSplitLabel}.")

@@ -2,19 +2,20 @@ package com.business.haircut.warjenbarbershop.data.repository
 
 import com.business.haircut.warjenbarbershop.core.platform.DeviceStorageHelper
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
-import com.business.haircut.warjenbarbershop.data.remote.GasEmailEngineService
 import com.business.haircut.warjenbarbershop.data.remote.SqlApiClient
+import com.business.haircut.warjenbarbershop.domain.repository.AuthRepository
 import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 import com.business.haircut.warjenbarbershop.domain.repository.SettingsRepository
 
 /**
- * Coordinates local preferences, device cache clearing, Supabase SQL updates, and GAS deletion notice.
+ * Coordinates local preferences, device cache clearing, and Supabase/Firebase account deletion.
  */
 class AppSettingsRepository(
     private val sqlApiClient: SqlApiClient,
     private val sessionStorage: SessionStorage,
     private val deviceStorageHelper: DeviceStorageHelper,
-    private val emailEngineService: EmailEngineService
+    private val emailEngineService: EmailEngineService,
+    private val authRepository: AuthRepository? = null
 ) : SettingsRepository {
 
     override suspend fun updateSmsAlerts(clientId: String, enabled: Boolean) {
@@ -50,7 +51,7 @@ class AppSettingsRepository(
             emailEngineService.sendAccountDeletionNotice(targetEmail)
         }
         if (jwtToken.isNotBlank()) {
-            (emailEngineService as? GasEmailEngineService)?.deleteFirebaseAccount(jwtToken)
+            authRepository?.deleteAccount(jwtToken)
         }
         sessionStorage.clear()
         return Result.success(Unit)

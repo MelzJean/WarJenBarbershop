@@ -8,7 +8,6 @@ import com.business.haircut.warjenbarbershop.core.platform.DeviceStorageHelper
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.data.remote.FirebaseAuthRepository
 import com.business.haircut.warjenbarbershop.data.remote.FirebaseRtdbSyncClient
-import com.business.haircut.warjenbarbershop.data.remote.GasEmailEngineService
 import com.business.haircut.warjenbarbershop.data.remote.RemoteGalleryClient
 import com.business.haircut.warjenbarbershop.data.remote.SqlApiClient
 import com.business.haircut.warjenbarbershop.data.repository.AppAdminSettingsRepository
@@ -17,6 +16,7 @@ import com.business.haircut.warjenbarbershop.data.repository.AppSettingsReposito
 import com.business.haircut.warjenbarbershop.data.repository.AppUserRoleRepository
 import com.business.haircut.warjenbarbershop.data.repository.DevAgendaRepository
 import com.business.haircut.warjenbarbershop.data.repository.DevClientRepository
+import com.business.haircut.warjenbarbershop.data.repository.DevEmailEngineService
 import com.business.haircut.warjenbarbershop.data.repository.DevFinanceRepository
 import com.business.haircut.warjenbarbershop.data.repository.DevShopRepository
 import com.business.haircut.warjenbarbershop.domain.repository.AdminSettingsRepository
@@ -45,8 +45,8 @@ class AppContainer(context: Context) {
     val clientRepository: ClientRepository = DevClientRepository(sqlApiClient)
     val financeRepository: FinanceRepository = DevFinanceRepository(sqlApiClient)
     val shopRepository: ShopRepository = DevShopRepository(rtdbSyncClient, sqlApiClient, sessionStorage)
-    val emailEngineService: EmailEngineService = GasEmailEngineService(httpClient)
-    val settingsRepository: SettingsRepository = AppSettingsRepository(sqlApiClient, sessionStorage, deviceStorageHelper, emailEngineService)
+    val emailEngineService: EmailEngineService = DevEmailEngineService()
+    val settingsRepository: SettingsRepository = AppSettingsRepository(sqlApiClient, sessionStorage, deviceStorageHelper, emailEngineService, authRepository)
     val adminSettingsRepository: AdminSettingsRepository = AppAdminSettingsRepository(
         sqlApiClient,
         rtdbSyncClient,

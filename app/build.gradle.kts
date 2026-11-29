@@ -31,7 +31,6 @@ android {
         buildConfigField("boolean", "USE_REMOTE_BACKEND", localProps.getProperty("USE_REMOTE_BACKEND", "true"))
         buildConfigField("String", "FIREBASE_API_KEY", "\"${localProp("FIREBASE_API_KEY")}\"")
         buildConfigField("String", "FIREBASE_RTDB_URL", "\"${localProp("FIREBASE_RTDB_URL")}\"")
-        buildConfigField("String", "GAS_WEBHOOK_URL", "\"${localProp("GAS_WEBHOOK_URL")}\"")
         buildConfigField("String", "SQL_API_BASE_URL", "\"${localProp("SQL_API_BASE_URL")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${localProp("SUPABASE_ANON_KEY")}\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${localProp("GOOGLE_WEB_CLIENT_ID")}\"")

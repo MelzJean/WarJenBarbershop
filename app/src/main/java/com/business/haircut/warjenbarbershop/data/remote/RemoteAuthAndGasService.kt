@@ -7,7 +7,6 @@ import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.domain.model.StaffRole
 import com.business.haircut.warjenbarbershop.domain.model.StaffUser
 import com.business.haircut.warjenbarbershop.domain.repository.AuthRepository
-import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -176,85 +175,12 @@ class FirebaseAuthRepository(
         _currentStaff.value = null
         sessionStorage.clear()
     }
-}
 
-/**
- * Google Apps Script (doPost -> GmailApp) email engine client.
- */
-class GasEmailEngineService(
-    private val httpClient: JsonHttpClient
-) : EmailEngineService {
-
-    override suspend fun sendPinResetCode(email: String, code: String, name: String): Result<Unit> =
-        postToGas(
-            JSONObject()
-                .put("email", email)
-                .put("code", code)
-                .put("name", name)
-                .put("action", "RESET_PIN")
-        )
-
-    override suspend fun sendPayoutStatement(barberId: String, amount: Double, destination: String): Result<Unit> =
-        postToGas(
-            JSONObject()
-                .put("barber_id", barberId)
-                .put("amount", amount)
-                .put("destination", destination)
-                .put("action", "PAYOUT_STATEMENT")
-        )
-
-    override suspend fun sendNoShowWarning(clientId: String): Result<Unit> =
-        postToGas(JSONObject().put("client_id", clientId).put("action", "NO_SHOW_WARNING"))
-
-    override suspend fun sendBookingConfirmation(
-        clientEmail: String,
-        clientName: String,
-        serviceTitle: String,
-        barberName: String,
-        appointmentTime: String,
-        price: String
-    ): Result<Unit> =
-        postToGas(
-            JSONObject()
-                .put("action", "CUSTOMER_BOOKING_CONFIRMATION")
-                .put("clientEmail", clientEmail)
-                .put("clientName", clientName)
-                .put("serviceTitle", serviceTitle)
-                .put("barberName", barberName)
-                .put("appointmentTime", appointmentTime)
-                .put("price", price)
-        )
-
-    override suspend fun sendCancellationOrReschedule(email: String, service: String, newSlot: String): Result<Unit> =
-        postToGas(JSONObject().put("email", email).put("service", service).put("slot", newSlot).put("action", "BOOKING_RESCHEDULE"))
-
-    override suspend fun sendAccountDeletionNotice(email: String): Result<Unit> =
-        postToGas(JSONObject().put("email", email).put("action", "ACCOUNT_DELETED"))
-
-    override suspend fun toggleDailyReport(barberId: String, enabled: Boolean): Result<Unit> =
-        postToGas(JSONObject().put("barber_id", barberId).put("enabled", enabled).put("action", "TOGGLE_DAILY_REPORT"))
-
-    suspend fun deleteFirebaseAccount(idToken: String): Result<Unit> {
+    override suspend fun deleteAccount(idToken: String): Result<Unit> {
         if (!BackendConfig.useRemoteBackend || BackendConfig.firebaseApiKey.isBlank() || idToken.isBlank()) {
             return Result.success(Unit)
         }
         val url = "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${BackendConfig.firebaseApiKey}"
         return httpClient.request(url, "POST", JSONObject().put("idToken", idToken).toString()).map { }
-    }
-
-    private suspend fun postToGas(payload: JSONObject): Result<Unit> {
-        if (!BackendConfig.useRemoteBackend || BackendConfig.gasWebhookUrl.isBlank()) {
-            return Result.success(Unit)
-        }
-        return httpClient.request(BackendConfig.gasWebhookUrl, "POST", payload.toString()).mapCatching { body ->
-            val trimmed = body.trimStart()
-            if (trimmed.startsWith("<")) {
-                error("Email script blocked request. Redeploy Google Apps Script with 'Execute as: Me' and 'Who has access: Anyone'.")
-            }
-            val json = runCatching { JSONObject(trimmed) }.getOrNull()
-            if (json != null && (json.optBoolean("ok", true) == false || json.optString("status").equals("error", true))) {
-                error(json.optString("error").ifBlank { json.optString("message", "Email script failed to send code.") })
-            }
-        }
     }
 }
