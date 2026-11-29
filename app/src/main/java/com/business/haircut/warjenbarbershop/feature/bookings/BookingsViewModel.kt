@@ -39,12 +39,14 @@ class BookingsViewModel(
     init {
         val directoryFlow = userRoleRepository?.directory ?: MutableStateFlow(emptyList())
         combine(agendaRepository.appointments, directoryFlow) { appts, directory ->
-            val active = appts.lastOrNull {
+            val uid = sessionStorage?.getSupabaseUid().orEmpty()
+            val ownedAppts = if (uid.isNotBlank()) appts.filter { it.clientId == uid } else emptyList()
+            val active = ownedAppts.lastOrNull {
                 it.status == AppointmentStatus.CONFIRMED ||
                     it.status == AppointmentStatus.IN_CHAIR ||
                     (it.status == AppointmentStatus.PAID && it.ratingStars == null)
             }
-            val pastList = appts.filter { it.status == AppointmentStatus.PAID && it.ratingStars != null }.reversed().map { a ->
+            val pastList = ownedAppts.filter { it.status == AppointmentStatus.PAID && it.ratingStars != null }.reversed().map { a ->
                 val barberName = resolveBarberName(a.barberId, directory)
                 PastBookingItem(
                     id = a.id,
@@ -106,6 +108,17 @@ class BookingsViewModel(
         }
     }
 
+    private fun resolveBarberId(barberName: String, directory: List<UserDirectoryEntry>): String {
+        val trimmed = barberName.trim()
+        val staff = directory.filter { it.role != UserRole.CUSTOMER }
+        return staff.firstOrNull {
+            it.id == trimmed || it.fullName.equals(trimmed, ignoreCase = true) || it.email.equals(trimmed, ignoreCase = true)
+        }?.id
+            ?: staff.firstOrNull { it.role == UserRole.BARBER }?.id
+            ?: staff.firstOrNull()?.id
+            ?: trimmed
+    }
+
     fun onSegmentSelected(segment: BookingSegment) {
         _uiState.update { it.copy(selectedSegment = segment, statusMessage = null) }
     }
@@ -127,7 +140,8 @@ class BookingsViewModel(
         val isNow = slot.startsWith("Now", ignoreCase = true)
         val shortTime = if (isNow) "Now" else slot.substringAfter("•", slot).trim()
         val scheduledDate = if (isNow) "" else slot.substringBefore("•", "").trim()
-        val resolvedBarberId = barberId.ifBlank { barber.trim().ifBlank { "barber-01" } }
+        val directory = userRoleRepository?.directory?.value.orEmpty()
+        val resolvedBarberId = barberId.trim().ifBlank { resolveBarberId(barber, directory) }
         val updated = UpcomingBooking(
             id = "appt-${System.currentTimeMillis()}",
             countdownLabel = "CONFIRMED",
@@ -140,55 +154,50 @@ class BookingsViewModel(
             shopAddress = "Get Directions →"
         )
         val cleanTitle = service.substringBefore("•").trim()
-        val priceText = "₱" + service.substringAfter("₱", "80.00").trim()
+        val priceText = if (parsedPrice > 0.0) String.format(Locale.US, "₱%.2f", parsedPrice) else "Pay at shop"
         val customerName = sessionStorage?.getSupabaseFullName()?.ifBlank { null } ?: "Customer"
         val customerUid = sessionStorage?.getSupabaseUid().orEmpty()
         viewModelScope.launch {
             val saveResult = agendaRepository.addWalkIn(customerName, cleanTitle, parsedPrice, shortTime, scheduledDate, resolvedBarberId, customerUid)
-            saveResult.onSuccess {
-                val realAppt = agendaRepository.appointments.value.lastOrNull {
-                    it.status == AppointmentStatus.CONFIRMED &&
-                        it.clientName.equals(customerName, ignoreCase = true) &&
-                        it.serviceTitle.equals(cleanTitle, ignoreCase = true)
-                }
-                if (realAppt != null) {
-                    _uiState.update { st ->
-                        st.copy(
-                            upcoming = st.upcoming?.copy(id = realAppt.id),
-                            confirmedBooking = st.confirmedBooking?.copy(id = realAppt.id)
-                        )
+            saveResult.onSuccess { savedId ->
+                val savedBooking = updated.copy(id = savedId)
+                if (customerUid.isNotBlank()) {
+                    clientRepository?.ensureClientProfile(customerUid, customerName)
+                } else {
+                    val alreadyInClients = clientRepository?.clients?.value?.any { it.name.equals(customerName, ignoreCase = true) } ?: true
+                    if (!alreadyInClients) {
+                        clientRepository?.addClient(customerName, "", cleanTitle)
                     }
                 }
-            }.onFailure { err ->
-                _uiState.update { it.copy(statusMessage = "Booking sync failed: ${err.message ?: "Check Supabase RLS/columns"}") }
-            }
-            if (customerUid.isNotBlank()) {
-                clientRepository?.ensureClientProfile(customerUid, customerName)
-            } else {
-                val alreadyInClients = clientRepository?.clients?.value?.any { it.name.equals(customerName, ignoreCase = true) } ?: true
-                if (!alreadyInClients) {
-                    clientRepository?.addClient(customerName, "", cleanTitle)
+                if (resolvedBarberId.isNotBlank()) {
+                    financeRepository.logTransaction(resolvedBarberId, parsedPrice, 0.0, PaymentMethod.CASH)
+                }
+                adminNotifier?.notify("New Booking Confirmed", "$cleanTitle with $barber ($slot)")
+                emailEngineService.sendBookingConfirmation(
+                    clientEmail = "",
+                    clientName = customerName,
+                    serviceTitle = cleanTitle,
+                    barberName = barber,
+                    appointmentTime = slot,
+                    price = priceText
+                )
+                _uiState.update {
+                    it.copy(
+                        upcoming = savedBooking,
+                        bookingDraft = null,
+                        confirmedBooking = savedBooking,
+                        selectedSegment = BookingSegment.UPCOMING,
+                        statusMessage = null
+                    )
+                }
+            }.onFailure {
+                _uiState.update {
+                    it.copy(
+                        bookingDraft = null,
+                        statusMessage = "Could not save your booking. Please try again."
+                    )
                 }
             }
-            financeRepository.logTransaction("barber-01", parsedPrice, 0.0, PaymentMethod.CASH)
-            adminNotifier?.notify("New Booking Confirmed", "$cleanTitle with $barber ($slot)")
-            emailEngineService.sendBookingConfirmation(
-                clientEmail = "",
-                clientName = "Customer",
-                serviceTitle = cleanTitle,
-                barberName = barber,
-                appointmentTime = slot,
-                price = priceText
-            )
-        }
-        _uiState.update {
-            it.copy(
-                upcoming = updated,
-                bookingDraft = null,
-                confirmedBooking = updated,
-                selectedSegment = BookingSegment.UPCOMING,
-                statusMessage = null
-            )
         }
     }
 
@@ -204,14 +213,24 @@ class BookingsViewModel(
         val targetId = resolveAppointmentId(current)
         viewModelScope.launch {
             agendaRepository.rescheduleAppointment(targetId, shortTime)
-            emailEngineService.sendCancellationOrReschedule("", current.serviceSummary, newSlot)
-        }
-        _uiState.update { state ->
-            state.copy(
-                upcoming = current.copy(id = targetId, dateTimeText = newSlot, countdownLabel = "RESCHEDULED"),
-                showRescheduleSheet = false,
-                statusMessage = "Appointment rescheduled to $newSlot."
-            )
+                .onSuccess {
+                    emailEngineService.sendCancellationOrReschedule("", current.serviceSummary, newSlot)
+                    _uiState.update { state ->
+                        state.copy(
+                            upcoming = current.copy(id = targetId, dateTimeText = newSlot, countdownLabel = "RESCHEDULED"),
+                            showRescheduleSheet = false,
+                            statusMessage = "Appointment rescheduled to $newSlot."
+                        )
+                    }
+                }
+                .onFailure {
+                    _uiState.update { state ->
+                        state.copy(
+                            showRescheduleSheet = false,
+                            statusMessage = "Could not reschedule your appointment. Please try again."
+                        )
+                    }
+                }
         }
     }
 
@@ -220,20 +239,33 @@ class BookingsViewModel(
         val targetId = resolveAppointmentId(current)
         viewModelScope.launch {
             agendaRepository.cancelAppointment(targetId)
-            agendaRepository.refreshAppointments()
-            emailEngineService.sendCancellationOrReschedule("", current.serviceSummary, "CANCELLED")
-        }
-        _uiState.update { state ->
-            state.copy(
-                upcoming = null,
-                showRescheduleSheet = false,
-                statusMessage = "Booking cancelled."
-            )
+                .onSuccess {
+                    agendaRepository.refreshAppointments()
+                    emailEngineService.sendCancellationOrReschedule("", current.serviceSummary, "CANCELLED")
+                    _uiState.update { state ->
+                        state.copy(
+                            upcoming = null,
+                            showRescheduleSheet = false,
+                            statusMessage = "Booking cancelled."
+                        )
+                    }
+                }
+                .onFailure {
+                    _uiState.update { state ->
+                        state.copy(
+                            showRescheduleSheet = false,
+                            statusMessage = "Could not cancel your booking. Please try again."
+                        )
+                    }
+                }
         }
     }
 
     private fun resolveAppointmentId(booking: UpcomingBooking): String {
-        val appts = agendaRepository.appointments.value
+        val uid = sessionStorage?.getSupabaseUid().orEmpty()
+        val appts = agendaRepository.appointments.value.let { all ->
+            if (uid.isNotBlank()) all.filter { it.clientId == uid } else all
+        }
         appts.firstOrNull { it.id == booking.id }?.let { return it.id }
         val serviceTitle = booking.serviceSummary.substringBefore("•").trim()
         return appts.lastOrNull {

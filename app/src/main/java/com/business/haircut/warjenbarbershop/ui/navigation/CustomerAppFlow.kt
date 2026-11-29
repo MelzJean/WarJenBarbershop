@@ -187,12 +187,13 @@ internal fun CustomerAppFlow(
             initialBarber = draft.initialBarber,
             takenTimes = draft.takenTimes,
             availableBarbers = availableBarbers,
+            availableServices = customerState.services.map { "${it.name} • ${it.priceText}" },
             onAuthorizePayment = { service, barber, slot ->
                 val matchedId = roleState.users
                     .firstOrNull { it.fullName.equals(barber, ignoreCase = true) || it.email.equals(barber, ignoreCase = true) }
                     ?.id
                     ?: customerState.barbers.firstOrNull { it.name.equals(barber, ignoreCase = true) }?.id
-                    ?: barber
+                    ?: ""
                 customerHomeViewModel.leaveWalkInQueueIfJoined()
                 bookingsViewModel.authorizeBookingPayment(service, barber, slot, matchedId)
             },
@@ -230,7 +231,7 @@ internal fun CustomerAppFlow(
         onToggleWalkInQueue = customerHomeViewModel::onToggleWalkInQueue,
         onBookAgainClick = { bookingsViewModel.openBookingFlow(initialService = customerState.recentCutTitle) },
         onSelectBarberClick = { barber -> bookingsViewModel.openBookingFlow(initialBarber = barber.name) },
-        onServiceClick = { service -> bookingsViewModel.openBookingFlow(initialService = service.name) },
+        onServiceClick = { service -> bookingsViewModel.openBookingFlow(initialService = "${service.name} • ${service.priceText}") },
         onNotificationsClick = customerHomeViewModel::onNotificationsClick,
         onSwitchToStaffPortal = onSwitchToStaffPortal,
         onRefresh = customerHomeViewModel::onRefresh,

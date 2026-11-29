@@ -59,7 +59,7 @@ class DevAgendaRepository(
         scheduledDate: String,
         barberId: String,
         clientId: String
-    ): Result<Unit> {
+    ): Result<String> {
         val nowMillis = System.currentTimeMillis()
         val newAppt = Appointment(
             id = "appt-$nowMillis",
@@ -72,8 +72,11 @@ class DevAgendaRepository(
             endTime = scheduledDate.ifBlank { todayLabel() },
             status = AppointmentStatus.CONFIRMED
         )
-        _appointments.update { it + newAppt }
-        return sqlApiClient?.insertAppointment(newAppt)?.map { } ?: Result.success(Unit)
+        val result = sqlApiClient?.insertAppointment(newAppt)?.map { newAppt.id } ?: Result.success(newAppt.id)
+        if (result.isSuccess) {
+            _appointments.update { it + newAppt }
+        }
+        return result
     }
 
     override suspend fun startHaircut(appointmentId: String) {
@@ -83,18 +86,24 @@ class DevAgendaRepository(
         sqlApiClient?.updateAppointmentStatus(appointmentId, AppointmentStatus.IN_CHAIR)
     }
 
-    override suspend fun rescheduleAppointment(appointmentId: String, newStartTime: String) {
-        _appointments.update { current ->
-            current.map { appt -> if (appt.id == appointmentId) appt.copy(startTime = newStartTime) else appt }
+    override suspend fun rescheduleAppointment(appointmentId: String, newStartTime: String): Result<Unit> {
+        val result = sqlApiClient?.rescheduleAppointment(appointmentId, newStartTime) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            _appointments.update { current ->
+                current.map { appt -> if (appt.id == appointmentId) appt.copy(startTime = newStartTime) else appt }
+            }
         }
-        sqlApiClient?.rescheduleAppointment(appointmentId, newStartTime)
+        return result
     }
 
-    override suspend fun cancelAppointment(appointmentId: String) {
-        _appointments.update { current ->
-            current.map { appt -> if (appt.id == appointmentId) appt.copy(status = AppointmentStatus.CANCELLED) else appt }
+    override suspend fun cancelAppointment(appointmentId: String): Result<Unit> {
+        val result = sqlApiClient?.updateAppointmentStatus(appointmentId, AppointmentStatus.CANCELLED) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            _appointments.update { current ->
+                current.map { appt -> if (appt.id == appointmentId) appt.copy(status = AppointmentStatus.CANCELLED) else appt }
+            }
         }
-        sqlApiClient?.updateAppointmentStatus(appointmentId, AppointmentStatus.CANCELLED)
+        return result
     }
 
     override suspend fun markPaid(appointmentId: String) {

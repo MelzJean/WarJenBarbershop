@@ -34,12 +34,18 @@ fun CustomerBookingFlowSheet(
     initialBarber: String,
     takenTimes: List<String> = emptyList(),
     availableBarbers: List<String> = emptyList(),
+    availableServices: List<String> = emptyList(),
     onAuthorizePayment: (service: String, barber: String, slot: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val services = remember(initialService) {
-        val clean = initialService.substringBefore("•").trim()
-        if (clean.isNotEmpty()) listOf("$clean • ₱80.00") else listOf("Barber Cut • ₱80.00")
+    val services = remember(initialService, availableServices) {
+        val cleanInitial = initialService.substringBefore("•").trim()
+        val catalog = availableServices.distinct()
+        when {
+            catalog.isNotEmpty() && (cleanInitial.isBlank() || catalog.any { it.contains(cleanInitial, ignoreCase = true) }) -> catalog
+            cleanInitial.isNotBlank() -> listOf(initialService.trim()) + catalog
+            else -> listOf("Barber Cut")
+        }
     }
     val barbers = availableBarbers.ifEmpty { listOf("Any Available Barber") }
 
@@ -117,7 +123,7 @@ fun CustomerBookingFlowSheet(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (step < 4) "Continue" else "Confirm Booking (Cash)",
+                    text = if (step < 4) "Continue" else "Confirm Booking — Pay at Shop",
                     color = WarJenColors.Obsidian,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold

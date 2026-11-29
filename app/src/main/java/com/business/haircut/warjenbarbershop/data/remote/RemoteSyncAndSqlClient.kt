@@ -53,20 +53,20 @@ class SqlApiClient(
         return httpClient.request("$base/appointments?select=*", "GET", null, supabaseBearer(), supabaseHeaders()).getOrNull()
     }
 
-    suspend fun rescheduleAppointment(appointmentId: String, newStartTime: String) {
-        val base = baseUrl() ?: return
-        val bearer = verifiedUserBearer() ?: return
+    suspend fun rescheduleAppointment(appointmentId: String, newStartTime: String): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
         val payload = JSONObject().put("start_time", newStartTime).toString()
-        httpClient.request("$base/appointments?id=eq.${Uri.encode(appointmentId)}", "PATCH", payload, bearer, supabaseHeaders())
+        return httpClient.request("$base/appointments?id=eq.${Uri.encode(appointmentId)}", "PATCH", payload, bearer, supabaseHeaders()).map { }
     }
 
-    suspend fun updateAppointmentStatus(appointmentId: String, status: AppointmentStatus, startTime: String? = null) {
-        val base = baseUrl() ?: return
-        val bearer = verifiedUserBearer() ?: return
+    suspend fun updateAppointmentStatus(appointmentId: String, status: AppointmentStatus, startTime: String? = null): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
         val payload = JSONObject().put("status", status.name).apply {
             if (!startTime.isNullOrBlank()) put("start_time", startTime)
         }.toString()
-        httpClient.request("$base/appointments?id=eq.${Uri.encode(appointmentId)}", "PATCH", payload, bearer, supabaseHeaders())
+        return httpClient.request("$base/appointments?id=eq.${Uri.encode(appointmentId)}", "PATCH", payload, bearer, supabaseHeaders()).map { }
     }
 
     suspend fun updateAppointmentRating(appointmentId: String, stars: Int) {

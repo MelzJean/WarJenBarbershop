@@ -17,11 +17,11 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface AgendaRepository {
     val appointments: StateFlow<List<Appointment>>
-    suspend fun addWalkIn(clientName: String, serviceTitle: String, priceAmount: Double, startTime: String, scheduledDate: String = "", barberId: String = "barber-01", clientId: String = ""): Result<Unit>
+    suspend fun addWalkIn(clientName: String, serviceTitle: String, priceAmount: Double, startTime: String, scheduledDate: String = "", barberId: String = "barber-01", clientId: String = ""): Result<String>
     suspend fun refreshAppointments()
     suspend fun startHaircut(appointmentId: String)
-    suspend fun rescheduleAppointment(appointmentId: String, newStartTime: String)
-    suspend fun cancelAppointment(appointmentId: String)
+    suspend fun rescheduleAppointment(appointmentId: String, newStartTime: String): Result<Unit>
+    suspend fun cancelAppointment(appointmentId: String): Result<Unit>
     suspend fun markPaid(appointmentId: String)
     suspend fun rateAppointment(appointmentId: String, stars: Int)
     suspend fun updateAppointmentNote(appointmentId: String, note: String)
