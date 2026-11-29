@@ -36,12 +36,6 @@ class DevFinanceRepository(
         sqlApiClient?.insertLedgerTransaction(barberId, grossAmount, tipAmount, method)
     }
 
-    override suspend fun dispatchPayout(destination: String): Result<Double> {
-        val dispatched = _availableBalance.value
-        _availableBalance.value = 0.0
-        return Result.success(dispatched)
-    }
-
     override fun clearCache() {
         _transactions.value = emptyList()
         _availableBalance.value = 0.0

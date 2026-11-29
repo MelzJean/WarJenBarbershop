@@ -114,10 +114,6 @@ class MetricsViewModel(
         }
     }
 
-    fun onWithdrawClick() = Unit
-    fun onDismissWithdraw() = Unit
-    fun onDispatchPayout(destination: String) = Unit
-
     private fun computeOccupancy(
         appts: List<Appointment>,
         services: List<ShopService>,

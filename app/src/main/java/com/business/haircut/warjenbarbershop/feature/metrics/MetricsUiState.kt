@@ -42,6 +42,5 @@ data class MetricsUiState(
     val occupancyHours: String = "0 hrs in chair",
     val topServices: List<ServiceRevenueItem> = emptyList(),
     val availableBalance: String = "₱0.00",
-    val showWithdrawSheet: Boolean = false,
     val statusMessage: String? = null
 )

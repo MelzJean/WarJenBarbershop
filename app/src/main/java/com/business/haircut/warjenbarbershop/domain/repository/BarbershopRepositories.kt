@@ -40,7 +40,6 @@ interface FinanceRepository {
     val transactions: StateFlow<List<LedgerTransaction>>
     val availableBalance: StateFlow<Double>
     suspend fun logTransaction(barberId: String, grossAmount: Double, tipAmount: Double, method: PaymentMethod)
-    suspend fun dispatchPayout(destination: String): Result<Double>
     fun clearCache()
 }
 

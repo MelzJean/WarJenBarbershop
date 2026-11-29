@@ -38,7 +38,7 @@ internal fun hasAdminBackTarget(
     adminState.stationSettings.showNfcSheet || adminState.stationSettings.showCutFeeSheet || adminState.showStationSettings ||
     adminState.checkoutSlot != null || adminState.showQueueSheet || adminState.showWalkInSheet ||
     clientsState.selectedHistoryClient != null || clientsState.showAddClientSheet ||
-    clientsState.editingClient != null || metricsState.showWithdrawSheet ||
+    clientsState.editingClient != null ||
     shopState.showEditHoursSheet || shopState.editingService != null ||
     tabHistory.isNotEmpty() || adminState.selectedTab != AdminTab.AGENDA
 
@@ -74,7 +74,6 @@ internal fun AdminFlowBackHandler(
             clientsState.selectedHistoryClient != null -> clientsViewModel.onDismissClientHistory()
             clientsState.showAddClientSheet -> clientsViewModel.onDismissAddClient()
             clientsState.editingClient != null -> clientsViewModel.onDismissEditFormula()
-            metricsState.showWithdrawSheet -> metricsViewModel.onDismissWithdraw()
             shopState.showEditHoursSheet -> shopViewModel.onDismissEditHours()
             shopState.editingService != null -> shopViewModel.onDismissEditService()
             tabHistory.isNotEmpty() -> adminHomeViewModel.onTabSelected(tabHistory.removeAt(tabHistory.lastIndex))
@@ -119,10 +118,7 @@ internal fun AdminMetricsTabContent(
             chairLabel = chairSubtitle
         ),
         onPeriodSelected = metricsViewModel::onPeriodSelected,
-        onDownloadStatementClick = metricsViewModel::onDownloadStatementClick,
-        onWithdrawClick = metricsViewModel::onWithdrawClick,
-        onDismissWithdraw = metricsViewModel::onDismissWithdraw,
-        onDispatchPayout = metricsViewModel::onDispatchPayout
+        onDownloadStatementClick = metricsViewModel::onDownloadStatementClick
     )
 }
 

@@ -31,10 +31,7 @@ fun MetricsScreen(
     uiState: MetricsUiState,
     onPeriodSelected: (MetricsPeriod) -> Unit,
     onDownloadStatementClick: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onWithdrawClick: () -> Unit = {},
-    modifier: Modifier = Modifier,
-    @Suppress("UNUSED_PARAMETER") onDismissWithdraw: () -> Unit = {},
-    @Suppress("UNUSED_PARAMETER") onDispatchPayout: (String) -> Unit = {}
+    modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -131,8 +128,7 @@ private fun MetricsScreenPreview() {
         MetricsScreen(
             uiState = MetricsUiState(),
             onPeriodSelected = {},
-            onDownloadStatementClick = {},
-            onWithdrawClick = {}
+            onDownloadStatementClick = {}
         )
     }
 }

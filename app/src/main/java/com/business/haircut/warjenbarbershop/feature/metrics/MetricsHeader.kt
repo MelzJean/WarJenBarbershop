@@ -106,38 +106,3 @@ internal fun MetricsPeriodRow(
         }
     }
 }
-
-@Composable
-internal fun PayoutWellCard(
-    availableBalance: String,
-    onWithdrawClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(WarJenColors.SurfaceLowest)
-            .border(1.dp, WarJenColors.BorderHairline, RoundedCornerShape(8.dp))
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column {
-            Text(text = "AVAILABLE BALANCE", color = WarJenColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(text = availableBalance, color = WarJenColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        }
-        Box(
-            modifier = Modifier
-                .width(136.dp)
-                .height(38.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(WarJenColors.AntiqueBrass)
-                .clickable(onClick = onWithdrawClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(text = "Withdraw", color = WarJenColors.Obsidian, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        }
-    }
-}
