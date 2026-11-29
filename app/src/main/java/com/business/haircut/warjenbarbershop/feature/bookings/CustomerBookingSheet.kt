@@ -32,7 +32,6 @@ import com.business.haircut.warjenbarbershop.core.designsystem.WarJenModalSheet
 fun CustomerBookingFlowSheet(
     initialService: String,
     initialBarber: String,
-    takenTimes: List<String> = emptyList(),
     takenTimesByBarber: Map<String, List<String>> = emptyMap(),
     availableBarbers: List<String> = emptyList(),
     availableServices: List<String> = emptyList(),
@@ -72,11 +71,9 @@ fun CustomerBookingFlowSheet(
     }
     var selectedSlot by remember { mutableStateOf("Now (Walk-In)") }
     var isSlotAvailable by remember { mutableStateOf(true) }
-    val activeTakenTimes = remember(selectedBarber, takenTimes, takenTimesByBarber) {
-        if (selectedBarber.isNotBlank()) {
-            takenTimesByBarber[selectedBarber.trim().lowercase()]
-                ?: if (takenTimesByBarber.isEmpty()) takenTimes else emptyList()
-        } else takenTimes
+    val activeTakenTimes = remember(selectedBarber, takenTimesByBarber) {
+        if (selectedBarber.isNotBlank()) takenTimesByBarber[selectedBarber.trim().lowercase()].orEmpty()
+        else emptyList()
     }
 
     WarJenModalSheet(onDismissRequest = onDismiss) {

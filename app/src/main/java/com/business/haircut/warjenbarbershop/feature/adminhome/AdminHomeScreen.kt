@@ -173,6 +173,7 @@ fun AdminHomeScreen(
                                 onNoteChanged = onNoteChanged,
                                 modifier = Modifier.weight(1f)
                             )
+                        }
                     }
                 }
             }

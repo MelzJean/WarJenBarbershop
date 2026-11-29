@@ -37,7 +37,6 @@ data class PastBookingItem(
 data class BookingDraft(
     val initialService: String = "",
     val initialBarber: String = "",
-    val takenTimes: List<String> = emptyList(),
     val takenTimesByBarber: Map<String, List<String>> = emptyMap()
 )
 

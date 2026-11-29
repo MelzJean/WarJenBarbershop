@@ -57,7 +57,6 @@ internal fun CustomerFlowSheets(
         CustomerBookingFlowSheet(
             initialService = draft.initialService,
             initialBarber = draft.initialBarber,
-            takenTimes = draft.takenTimes,
             takenTimesByBarber = draft.takenTimesByBarber,
             availableBarbers = availableBarbers,
             availableServices = customerState.services.map { "${it.name} • ${it.priceText}" },
