@@ -127,7 +127,7 @@ fun AdminHomeScreen(
                     }
                 },
                 bottomBar = {
-                    AdminBottomBar(selectedTab = uiState.selectedTab, onTabSelected = onTabSelected)
+                    AdminBottomBar(selectedTab = uiState.selectedTab, onTabSelected = onTabSelected, metricsLabel = if (uiState.canManageRoles) "My Sales" else "Sales")
                 }
             ) { innerPadding ->
                 Box(

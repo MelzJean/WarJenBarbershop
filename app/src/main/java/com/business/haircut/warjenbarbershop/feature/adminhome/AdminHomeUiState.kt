@@ -6,7 +6,7 @@ import com.business.haircut.warjenbarbershop.domain.model.QueueWaitingEntry
 enum class AdminTab(val label: String) {
     AGENDA("Agenda"),
     CLIENTS("Customer"),
-    METRICS("Metrics"),
+    METRICS("My Sales"),
     SHOP("Shop")
 }
 

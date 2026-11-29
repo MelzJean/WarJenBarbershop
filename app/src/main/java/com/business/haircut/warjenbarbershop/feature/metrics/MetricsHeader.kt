@@ -31,7 +31,8 @@ import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
 internal fun MetricsHeader(
     chairLabel: String,
     onDownloadClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    headerTitle: String = "My Sales"
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -40,14 +41,14 @@ internal fun MetricsHeader(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Performance",
+                text = headerTitle,
                 color = WarJenColors.TextPrimary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = "Earnings & Chair Metrics • $chairLabel",
+                text = "Earnings & Customers • $chairLabel",
                 color = WarJenColors.TextSecondary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium

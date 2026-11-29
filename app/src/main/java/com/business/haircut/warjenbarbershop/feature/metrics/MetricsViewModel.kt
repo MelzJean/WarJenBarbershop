@@ -66,7 +66,7 @@ class MetricsViewModel(
             }
             val activeBarbers = clockLogs.count { it.isClockedIn && !it.roleLabel.equals("Manager", ignoreCase = true) }.coerceAtLeast(1)
             val (occupancyPct, occupancyHours) = computeOccupancy(activeAppts, services, inputs.period, activeBarbers)
-            val bars = buildBars(inputs.period, gross, count)
+            val bars = buildCustomerChartPoints(inputs.period, paidAppts, gross, count)
             val heading = when (inputs.period) {
                 MetricsPeriod.TODAY -> "GROSS REVENUE (TODAY)"
                 MetricsPeriod.THIS_WEEK -> "GROSS REVENUE (THIS WEEK)"
@@ -157,40 +157,6 @@ class MetricsViewModel(
         val parsed: Date = runCatching { fmt.parse(dateLabel) }.getOrNull() ?: return true
         val diffMillis = now.timeInMillis - parsed.time
         return diffMillis in -(24L * 3_600_000L)..(days * 24L * 3_600_000L)
-    }
-
-    private fun buildBars(period: MetricsPeriod, gross: Double, count: Int): List<DailyBarPoint> {
-        val cal = Calendar.getInstance()
-        val hasActivity = count > 0 || gross > 0.0
-        val labels: List<String>
-        val activeIdx: Int
-        when (period) {
-            MetricsPeriod.TODAY -> {
-                val hour = cal.get(Calendar.HOUR_OF_DAY)
-                labels = listOf("9a", "11a", "1p", "3p", "5p", "7p")
-                activeIdx = ((hour - 9) / 2).coerceIn(0, labels.lastIndex)
-            }
-            MetricsPeriod.THIS_WEEK -> {
-                labels = listOf("M", "T", "W", "T", "F", "S", "S")
-                activeIdx = ((cal.get(Calendar.DAY_OF_WEEK) + 5) % 7)
-            }
-            MetricsPeriod.THIS_MONTH -> {
-                labels = listOf("W1", "W2", "W3", "W4")
-                activeIdx = ((cal.get(Calendar.DAY_OF_MONTH) - 1) / 7).coerceIn(0, 3)
-            }
-        }
-        val counts = labels.indices.map { idx -> if (idx == activeIdx) count else 0 }
-        val maxCount = (counts.maxOrNull() ?: 1).coerceAtLeast(1)
-        return labels.mapIndexed { idx, label ->
-            val c = counts[idx]
-            DailyBarPoint(
-                dayInitial = label,
-                fraction = if (c > 0) (c.toFloat() / maxCount).coerceIn(0.18f, 1f) else 0.08f,
-                customerCount = c,
-                isHighlighted = idx == activeIdx && hasActivity,
-                isInactive = c == 0
-            )
-        }
     }
 }
 

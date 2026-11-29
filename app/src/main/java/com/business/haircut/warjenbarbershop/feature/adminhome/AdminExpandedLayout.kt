@@ -42,7 +42,11 @@ internal fun ExpandedAdminLayout(
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Row(modifier = Modifier.fillMaxSize()) {
-            AdminNavigationRail(selectedTab = uiState.selectedTab, onTabSelected = onTabSelected)
+            AdminNavigationRail(
+                selectedTab = uiState.selectedTab,
+                onTabSelected = onTabSelected,
+                metricsLabel = if (uiState.canManageRoles) "My Sales" else "Sales"
+            )
             when (uiState.selectedTab) {
                 AdminTab.CLIENTS -> Box(modifier = Modifier.weight(1f).fillMaxHeight()) { clientsContent() }
                 AdminTab.METRICS -> Box(modifier = Modifier.weight(1f).fillMaxHeight()) { metricsContent() }

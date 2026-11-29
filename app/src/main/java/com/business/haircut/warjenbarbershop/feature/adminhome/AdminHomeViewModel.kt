@@ -179,7 +179,7 @@ class AdminHomeViewModel(
         if (isUserInitiated) _uiState.update { it.copy(isRefreshing = true) }
         agendaRepository.refreshAppointments()
         val scoped = filterAppointmentsForStaff(agendaRepository.appointments.value, staffFilterFlow.value)
-        notifierTracker.onAppointmentsRefreshed(scoped, staffFilterFlow.value != null, userRoleRepository?.directory?.value.orEmpty())
+        notifierTracker.onAppointmentsRefreshed(scoped, staffFilterFlow.value != null, userRoleRepository?.directory?.value.orEmpty(), sessionStorage?.getSupabaseUid().orEmpty(), sessionStorage?.getSupabaseFullName().orEmpty())
         if (isUserInitiated) _uiState.update { it.copy(isRefreshing = false) }
     }
     suspend fun refreshQueueState() {

@@ -28,6 +28,7 @@ data class ServiceRevenueItem(
 
 @Immutable
 data class MetricsUiState(
+    val headerTitle: String = "My Sales",
     val chairLabel: String = "Chair 01",
     val selectedPeriod: MetricsPeriod = MetricsPeriod.THIS_WEEK,
     val periodHeading: String = "GROSS REVENUE (THIS WEEK)",

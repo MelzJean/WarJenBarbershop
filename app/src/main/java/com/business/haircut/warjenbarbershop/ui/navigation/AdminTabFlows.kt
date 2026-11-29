@@ -22,7 +22,7 @@ internal fun buildStaffTourSteps(): List<SpotlightStep> = listOf(
     SpotlightStep("admin_clock_in", "Clock In & Duty Status", "Toggle your duty status so customers can see you as ready for bookings.", isCircular = true),
     SpotlightStep("admin_date_filter", "Today & Calendar View", "Switch between today's schedule and the full calendar to check bookings."),
     SpotlightStep("admin_add_walkin", "Add a Walk-In Booking", "Tap the plus button to quickly log a walk-in or schedule a customer's cut.", isCircular = true),
-    SpotlightStep("admin_nav_shop", "Shop, Metrics & Settings", "Open Shop to manage services, staff roles, or replay this tour in Settings.")
+    SpotlightStep("admin_nav_shop", "Shop, Sales & Settings", "Open Shop to manage services, staff roles, or replay this tour in Settings.")
 )
 
 internal fun hasAdminBackTarget(
@@ -108,10 +108,15 @@ internal fun AdminClientsTabContent(
 @Composable
 internal fun AdminMetricsTabContent(
     metricsState: MetricsUiState,
-    metricsViewModel: MetricsViewModel
+    metricsViewModel: MetricsViewModel,
+    isBarber: Boolean = false,
+    chairSubtitle: String = metricsState.chairLabel
 ) {
     MetricsScreen(
-        uiState = metricsState,
+        uiState = metricsState.copy(
+            headerTitle = if (isBarber) "Sales" else "My Sales",
+            chairLabel = chairSubtitle
+        ),
         onPeriodSelected = metricsViewModel::onPeriodSelected,
         onDownloadStatementClick = metricsViewModel::onDownloadStatementClick,
         onWithdrawClick = metricsViewModel::onWithdrawClick,

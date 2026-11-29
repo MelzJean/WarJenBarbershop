@@ -52,7 +52,7 @@ fun MetricsScreen(
                     .padding(horizontal = 32.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                MetricsHeader(chairLabel = uiState.chairLabel, onDownloadClick = onDownloadStatementClick)
+                MetricsHeader(chairLabel = uiState.chairLabel, onDownloadClick = onDownloadStatementClick, headerTitle = uiState.headerTitle)
                 Row(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(24.dp)
@@ -93,7 +93,7 @@ fun MetricsScreen(
                         .then(if (isMediumTablet) Modifier.widthIn(max = 680.dp) else Modifier)
                         .padding(horizontal = 24.dp, vertical = 12.dp)
                 ) {
-                    MetricsHeader(chairLabel = uiState.chairLabel, onDownloadClick = onDownloadStatementClick)
+                    MetricsHeader(chairLabel = uiState.chairLabel, onDownloadClick = onDownloadStatementClick, headerTitle = uiState.headerTitle)
                 }
                 Box(
                     modifier = Modifier

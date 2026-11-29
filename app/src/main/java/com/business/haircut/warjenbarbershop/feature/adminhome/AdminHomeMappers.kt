@@ -52,10 +52,12 @@ internal class AdminNotificationTracker(private val adminNotifier: AdminNotifier
     fun onAppointmentsRefreshed(
         scoped: List<Appointment>,
         isBarberView: Boolean,
-        directory: List<UserDirectoryEntry>
+        directory: List<UserDirectoryEntry>,
+        currentUserId: String = "",
+        currentUserName: String = ""
     ) {
         if (hasSeededAppts) {
-            notifyBookingChanges(previousApptsById, scoped, adminNotifier, isBarberView, directory)
+            notifyBookingChanges(previousApptsById, scoped, adminNotifier, isBarberView, directory, currentUserId, currentUserName)
         }
         hasSeededAppts = true
         previousApptsById = scoped.associateBy { it.id }
@@ -75,7 +77,9 @@ internal fun notifyBookingChanges(
     scoped: List<Appointment>,
     adminNotifier: AdminNotifier?,
     isBarberView: Boolean = false,
-    directory: List<UserDirectoryEntry> = emptyList()
+    directory: List<UserDirectoryEntry> = emptyList(),
+    currentUserId: String = "",
+    currentUserName: String = ""
 ) {
     if (adminNotifier == null) return
     val fallbackDate = todayDateLabel()
@@ -92,7 +96,10 @@ internal fun notifyBookingChanges(
         val stars = appt.ratingStars
         if (stars != null && prev?.ratingStars == null) {
             val starLabel = if (stars == 1) "1 star" else "$stars stars"
-            val message = if (isBarberView) {
+            val isSelfBarber = isBarberView ||
+                (currentUserId.isNotBlank() && appt.barberId == currentUserId) ||
+                (currentUserName.isNotBlank() && appt.barberId.equals(currentUserName, ignoreCase = true))
+            val message = if (isSelfBarber) {
                 "You received $starLabel from ${appt.clientName}"
             } else {
                 val barberName = resolveNotifierBarberName(appt.barberId, directory)

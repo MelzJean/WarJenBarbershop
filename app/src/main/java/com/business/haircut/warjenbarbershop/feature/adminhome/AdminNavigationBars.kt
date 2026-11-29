@@ -58,7 +58,8 @@ internal fun AdminPlusFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
 internal fun AdminBottomBar(
     selectedTab: AdminTab,
     onTabSelected: (AdminTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    metricsLabel: String = AdminTab.METRICS.label
 ) {
     Column(modifier = modifier.fillMaxWidth().background(WarJenColors.Obsidian)) {
         HorizontalDivider(thickness = 1.dp, color = WarJenColors.BorderHairline)
@@ -70,7 +71,8 @@ internal fun AdminBottomBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             AdminTab.entries.forEach { tab ->
-                AdminNavItem(tab = tab, selected = tab == selectedTab, onClick = { onTabSelected(tab) })
+                val label = if (tab == AdminTab.METRICS) metricsLabel else tab.label
+                AdminNavItem(tab = tab, label = label, selected = tab == selectedTab, onClick = { onTabSelected(tab) })
             }
         }
     }
@@ -80,7 +82,8 @@ internal fun AdminBottomBar(
 internal fun AdminNavigationRail(
     selectedTab: AdminTab,
     onTabSelected: (AdminTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    metricsLabel: String = AdminTab.METRICS.label
 ) {
     Row(modifier = modifier.fillMaxHeight().background(WarJenColors.Obsidian)) {
         Column(
@@ -92,7 +95,8 @@ internal fun AdminNavigationRail(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             AdminTab.entries.forEach { tab ->
-                AdminNavItem(tab = tab, selected = tab == selectedTab, onClick = { onTabSelected(tab) })
+                val label = if (tab == AdminTab.METRICS) metricsLabel else tab.label
+                AdminNavItem(tab = tab, label = label, selected = tab == selectedTab, onClick = { onTabSelected(tab) })
             }
         }
         VerticalDivider(thickness = 1.dp, color = WarJenColors.BorderHairline)
@@ -100,7 +104,7 @@ internal fun AdminNavigationRail(
 }
 
 @Composable
-private fun AdminNavItem(tab: AdminTab, selected: Boolean, onClick: () -> Unit) {
+private fun AdminNavItem(tab: AdminTab, label: String, selected: Boolean, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .then(if (tab == AdminTab.SHOP) Modifier.spotlightTarget("admin_nav_shop") else Modifier)
@@ -118,7 +122,7 @@ private fun AdminNavItem(tab: AdminTab, selected: Boolean, onClick: () -> Unit) 
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = tab.label,
+            text = label,
             color = if (selected) WarJenColors.AntiqueBrass else WarJenColors.TextSecondary,
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium

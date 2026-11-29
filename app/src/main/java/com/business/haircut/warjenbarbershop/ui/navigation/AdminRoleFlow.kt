@@ -165,7 +165,7 @@ internal fun AdminRoleFlow(
             AdminClientsTabContent(clientsState, clientsViewModel, adminHomeViewModel)
         },
         metricsContent = {
-            AdminMetricsTabContent(metricsState, metricsViewModel)
+            AdminMetricsTabContent(metricsState, metricsViewModel, isBarber, effectiveAdminState.chairSubtitle)
         },
         shopContent = {
             AdminShopTabContent(effectiveShopState, shopViewModel, adminHomeViewModel)
