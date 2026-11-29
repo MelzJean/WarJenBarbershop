@@ -111,21 +111,36 @@ class ProfileViewModel(
     fun onDismissDeleteAccount() = _uiState.update { it.copy(settings = it.settings.copy(showDeleteAccountDialog = false)) }
 
     fun onConfirmDeleteAccount(onDeleted: () -> Unit) {
-        viewModelScope.launch {
-            val result = settingsRepository?.deleteAccountAndData("c-1", "") ?: Result.success(Unit)
-            result.onSuccess {
-                _uiState.update {
-                    ProfileUiState(statusMessage = "Account & cut history deleted.")
-                }
-                onDeleted()
-            }.onFailure { err ->
-                _uiState.update {
-                    it.copy(
-                        settings = it.settings.copy(showDeleteAccountDialog = false),
-                        statusMessage = err.message ?: "Could not delete account. Please try again."
-                    )
-                }
+        val repository = settingsRepository
+        if (repository == null) {
+            _uiState.update {
+                it.copy(
+                    settings = it.settings.copy(showDeleteAccountDialog = false),
+                    statusMessage = "Could not delete your account. Please try again."
+                )
             }
+            return
+        }
+
+        viewModelScope.launch {
+            repository.deleteAccountAndData("c-1", "")
+                .onSuccess {
+                    _uiState.update {
+                        it.copy(
+                            settings = it.settings.copy(showDeleteAccountDialog = false),
+                            statusMessage = "Account & cut history deleted."
+                        )
+                    }
+                    onDeleted()
+                }
+                .onFailure {
+                    _uiState.update {
+                        it.copy(
+                            settings = it.settings.copy(showDeleteAccountDialog = false),
+                            statusMessage = "Could not delete your account. Please try again."
+                        )
+                    }
+                }
         }
     }
 
