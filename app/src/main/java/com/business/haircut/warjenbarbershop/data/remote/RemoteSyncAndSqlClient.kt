@@ -184,16 +184,4 @@ class SqlApiClient(
             .put("tip_amount", tip).put("payment_method", method.name).toString()
         httpClient.request("$base/ledger_transactions", "POST", payload, bearer, supabaseHeaders())
     }
-
-    suspend fun fetchActiveServices(): String? {
-        val base = baseUrl() ?: return null
-        return httpClient.request("$base/shop_services?is_active=eq.true", "GET", null, supabaseBearer(), supabaseHeaders()).getOrNull()
-    }
-
-    suspend fun updateService(serviceId: String, price: Double, durationDetail: String) {
-        val base = baseUrl() ?: return
-        val bearer = verifiedUserBearer() ?: return
-        val payload = JSONObject().put("price", price).put("duration_detail", durationDetail).toString()
-        httpClient.request("$base/shop_services?service_id=eq.${Uri.encode(serviceId)}", "PATCH", payload, bearer, supabaseHeaders())
-    }
 }

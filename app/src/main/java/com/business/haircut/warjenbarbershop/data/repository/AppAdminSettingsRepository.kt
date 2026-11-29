@@ -38,7 +38,6 @@ class AppAdminSettingsRepository(
     }
 
     override suspend fun signOutChair(chairId: String) {
-        sqlApiClient.shopClient.writeChairState(chairId, "OFFLINE", "", System.currentTimeMillis())
         authRepository.signOut()
     }
 }

@@ -146,14 +146,12 @@ class DevShopRepository(
     override suspend fun updateChairState(chairId: String, status: String, clientName: String) {
         val ts = System.currentTimeMillis()
         _chairState.value = LiveChairState(chairId, status, clientName, ts)
-        sqlApiClient?.shopClient?.writeChairState(chairId, status, clientName, ts)
     }
 
     override suspend fun updateService(serviceId: String, price: Double, durationDetail: String) {
         _services.update { list ->
             list.map { svc -> if (svc.serviceId == serviceId) svc.copy(price = price, durationDetail = durationDetail) else svc }
         }
-        sqlApiClient?.updateService(serviceId, price, durationDetail)
     }
 
     override fun clearCache() {

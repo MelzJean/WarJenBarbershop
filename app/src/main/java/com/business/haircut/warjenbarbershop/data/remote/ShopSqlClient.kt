@@ -34,14 +34,6 @@ class ShopSqlClient(
         put("Prefer", if (upsert) "resolution=merge-duplicates,return=minimal" else "return=minimal")
     }
 
-    suspend fun writeChairState(chairId: String, status: String, clientName: String, startTimestamp: Long) {
-        val base = baseUrl() ?: return
-        val bearer = writeBearer() ?: return
-        val payload = JSONObject().put("chair_id", chairId).put("status", status)
-            .put("client_name", clientName).put("start_timestamp", startTimestamp).toString()
-        httpClient.request("$base/shop_chairs", "POST", payload, bearer, headers(upsert = true))
-    }
-
     suspend fun writeQueueSettings(isOpen: Boolean, waitTimeMins: Int) {
         val base = baseUrl() ?: return
         val bearer = writeBearer() ?: return
