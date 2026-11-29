@@ -123,31 +123,76 @@ on public.staff_clock_logs for all to authenticated
 using (public.is_shop_staff())
 with check (public.is_shop_staff());
 
--- 5. client_profiles (customer-owned profile rows keyed by auth.uid())
+-- 5. client_profiles (owner UID or staff-managed walk-ins)
 alter table public.client_profiles enable row level security;
 
+drop policy if exists "Allow anon all client_profiles" on public.client_profiles;
 drop policy if exists "Allow anon read client_profiles" on public.client_profiles;
 drop policy if exists "Allow anon insert client_profiles" on public.client_profiles;
 drop policy if exists "Allow anon update client_profiles" on public.client_profiles;
 drop policy if exists "Allow anon delete client_profiles" on public.client_profiles;
+drop policy if exists "Signed-in users can read client_profiles" on public.client_profiles;
+drop policy if exists "Signed-in users can update client_profiles" on public.client_profiles;
+drop policy if exists "Signed-in users can delete own or staff delete" on public.client_profiles;
+drop policy if exists "Staff can insert client_profiles" on public.client_profiles;
+drop policy if exists "Owner insert client_profiles" on public.client_profiles;
+drop policy if exists "Owner update client_profiles" on public.client_profiles;
+drop policy if exists "Owner delete client_profiles" on public.client_profiles;
 
 drop policy if exists "Owner or staff read client_profiles" on public.client_profiles;
 create policy "Owner or staff read client_profiles"
 on public.client_profiles for select to authenticated
 using (client_id = auth.uid()::text or public.is_shop_staff());
 
-drop policy if exists "Owner insert client_profiles" on public.client_profiles;
-create policy "Owner insert client_profiles"
+drop policy if exists "Owner or staff insert client_profiles" on public.client_profiles;
+create policy "Owner or staff insert client_profiles"
 on public.client_profiles for insert to authenticated
-with check (client_id = auth.uid()::text);
+with check (
+  client_id = auth.uid()::text
+  or (public.is_shop_staff() and client_id like 'c-%')
+);
 
-drop policy if exists "Owner update client_profiles" on public.client_profiles;
-create policy "Owner update client_profiles"
+drop policy if exists "Owner or staff update client_profiles" on public.client_profiles;
+create policy "Owner or staff update client_profiles"
 on public.client_profiles for update to authenticated
-using (client_id = auth.uid()::text)
-with check (client_id = auth.uid()::text);
+using (client_id = auth.uid()::text or public.is_shop_staff())
+with check (client_id = auth.uid()::text or public.is_shop_staff());
 
-drop policy if exists "Owner delete client_profiles" on public.client_profiles;
-create policy "Owner delete client_profiles"
+drop policy if exists "Owner or staff delete client_profiles" on public.client_profiles;
+create policy "Owner or staff delete client_profiles"
 on public.client_profiles for delete to authenticated
-using (client_id = auth.uid()::text);
+using (client_id = auth.uid()::text or public.is_shop_staff());
+
+-- 6. appointments (owner UID or staff)
+alter table public.appointments enable row level security;
+
+drop policy if exists "Allow anon all appointments" on public.appointments;
+drop policy if exists "Allow anon read appointments" on public.appointments;
+drop policy if exists "Allow anon insert appointments" on public.appointments;
+drop policy if exists "Allow anon update appointments" on public.appointments;
+drop policy if exists "Allow anon delete appointments" on public.appointments;
+drop policy if exists "Signed-in users can read appointments" on public.appointments;
+drop policy if exists "Signed-in users can insert appointments" on public.appointments;
+drop policy if exists "Signed-in users can update appointments" on public.appointments;
+drop policy if exists "Signed-in users can delete appointments" on public.appointments;
+
+drop policy if exists "Owner or staff read appointments" on public.appointments;
+create policy "Owner or staff read appointments"
+on public.appointments for select to authenticated
+using (client_id = auth.uid()::text or public.is_shop_staff());
+
+drop policy if exists "Owner or staff insert appointments" on public.appointments;
+create policy "Owner or staff insert appointments"
+on public.appointments for insert to authenticated
+with check (client_id = auth.uid()::text or public.is_shop_staff());
+
+drop policy if exists "Owner or staff update appointments" on public.appointments;
+create policy "Owner or staff update appointments"
+on public.appointments for update to authenticated
+using (client_id = auth.uid()::text or public.is_shop_staff())
+with check (client_id = auth.uid()::text or public.is_shop_staff());
+
+drop policy if exists "Owner or staff delete appointments" on public.appointments;
+create policy "Owner or staff delete appointments"
+on public.appointments for delete to authenticated
+using (client_id = auth.uid()::text or public.is_shop_staff());
