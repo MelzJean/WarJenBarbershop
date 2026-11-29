@@ -28,8 +28,23 @@ class StaffLoginViewModel(
 
     init {
         viewModelScope.launch {
-            val staff = authRepository.restoreSession() ?: return@launch
-            userRoleRepository.refreshRoleForEmail(staff.email, staff.name)
+            val staff = authRepository.restoreSession()
+            if (staff == null) {
+                userRoleRepository.clearRole()
+                return@launch
+            }
+            val roleResult = userRoleRepository.refreshRoleForEmail(staff.email, staff.name)
+            if (roleResult.isFailure) {
+                authRepository.signOut()
+                userRoleRepository.clearRole()
+                _uiState.update {
+                    it.copy(
+                        isSignedIn = false,
+                        statusMessage = "Could not check your role. Please try again."
+                    )
+                }
+                return@launch
+            }
             _uiState.update { it.copy(isSignedIn = true, statusMessage = null) }
         }
     }

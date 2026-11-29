@@ -158,14 +158,19 @@ class FirebaseAuthRepository(
                 .put("grant_type", "refresh_token")
                 .put("refresh_token", refreshToken)
                 .toString()
-            httpClient.request(url, "POST", payload).onSuccess { body ->
+            val refreshed = httpClient.request(url, "POST", payload).mapCatching { body ->
                 val json = JSONObject(body)
                 val freshJwt = json.optString("id_token", "")
+                require(freshJwt.isNotBlank()) { "Missing refreshed id_token" }
                 val freshRefresh = json.optString("refresh_token", refreshToken)
-                if (freshJwt.isNotBlank()) {
-                    sessionStorage.saveSession(freshJwt, staff, freshRefresh)
-                }
+                freshJwt to freshRefresh
+            }.getOrNull()
+            if (refreshed == null) {
+                sessionStorage.clear()
+                _currentStaff.value = null
+                return null
             }
+            sessionStorage.saveSession(refreshed.first, staff, refreshed.second)
         }
         _currentStaff.value = staff
         return staff

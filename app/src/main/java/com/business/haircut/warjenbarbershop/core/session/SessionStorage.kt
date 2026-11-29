@@ -96,9 +96,8 @@ class SessionStorage(context: Context) {
         val email = prefs.getString(KEY_EMAIL, null) ?: return null
         val name = prefs.getString(KEY_NAME, "Barber") ?: "Barber"
         val chair = prefs.getString(KEY_CHAIR, "01") ?: "01"
-        val role = runCatching {
-            StaffRole.valueOf(prefs.getString(KEY_ROLE, StaffRole.MASTER.name) ?: StaffRole.MASTER.name)
-        }.getOrDefault(StaffRole.MASTER)
+        val roleRaw = prefs.getString(KEY_ROLE, null)?.takeIf { it.isNotBlank() } ?: return null
+        val role = runCatching { StaffRole.valueOf(roleRaw) }.getOrNull() ?: return null
         return StaffUser(id, name, email, chair, role)
     }
 
