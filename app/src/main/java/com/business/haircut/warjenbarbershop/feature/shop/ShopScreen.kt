@@ -111,6 +111,7 @@ fun ShopScreen(
                             todayHours = uiState.todayHours,
                             isShopPaused = uiState.isShopPaused,
                             onTogglePauseShop = onTogglePauseShop,
+                            canPauseShop = uiState.canManageRoles,
                             onEditHoursClick = onEditHoursClick
                         )
                         if (uiState.canManageRoles) {
@@ -169,6 +170,7 @@ fun ShopScreen(
                         todayHours = uiState.todayHours,
                         isShopPaused = uiState.isShopPaused,
                         onTogglePauseShop = onTogglePauseShop,
+                        canPauseShop = uiState.canManageRoles,
                         onEditHoursClick = onEditHoursClick
                     )
                     if (uiState.canManageRoles) {

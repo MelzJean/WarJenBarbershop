@@ -117,7 +117,12 @@ internal fun AdminRoleFlow(
     }
     val isBarber = role is AppRole.Barber
     val effectiveAdminState = if (role is AppRole.Barber) {
-        adminState.copy(chairSubtitle = "BARBER • CHAIR ${role.chairNumber.toString().padStart(2, '0')}", canManageRoles = false)
+        val chairText = role.chairNumber.toString().padStart(2, '0')
+        adminState.copy(
+            chairSubtitle = "BARBER • CHAIR $chairText",
+            canManageRoles = false,
+            stationSettings = adminState.stationSettings.copy(assignedWorkstation = "Chair $chairText")
+        )
     } else {
         adminState.copy(chairSubtitle = "ADMIN • CHAIR 01", canManageRoles = true)
     }

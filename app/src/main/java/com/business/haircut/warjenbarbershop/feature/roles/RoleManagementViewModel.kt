@@ -41,7 +41,11 @@ class RoleManagementViewModel(
     }
 
     fun promoteToBarber(user: UserDirectoryEntry) {
-        val nextChair = (_uiState.value.users.mapNotNull { it.assignedChair }.maxOrNull() ?: 0) + 1
+        val occupiedChairs = _uiState.value.users
+            .filter { it.role != UserRole.CUSTOMER && it.id != user.id }
+            .mapNotNull { it.assignedChair ?: if (it.role == UserRole.ADMIN) 1 else null }
+            .toSet()
+        val nextChair = generateSequence(1) { it + 1 }.first { it !in occupiedChairs }
         applyRoleChange(
             user,
             UserRole.BARBER,

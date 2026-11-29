@@ -24,8 +24,10 @@ internal fun buildOnlineShopBarbers(
     appts: List<Appointment>,
     queryLower: String
 ): List<BarberShowcaseItem> {
+    val usedChairs = mutableSetOf<Int>()
     val shopBarbers = directory
         .filter { it.role != UserRole.CUSTOMER }
+        .sortedBy { if (it.role == UserRole.ADMIN) 0 else 1 }
         .mapNotNull { user ->
             val displayName = user.fullName.ifBlank { user.email.substringBefore("@") }
             val matchingLog = clockLogs.lastOrNull {
@@ -35,12 +37,15 @@ internal fun buildOnlineShopBarbers(
             val isManagerOnly = (user.role == UserRole.ADMIN || user.role == UserRole.CO_ADMIN) &&
                 matchingLog?.roleLabel.equals("Manager", ignoreCase = true)
             if (!isOnline || isManagerOnly) return@mapNotNull null
+            val preferredChair = user.assignedChair ?: 1
+            val chair = if (usedChairs.add(preferredChair)) preferredChair else generateSequence(1) { it + 1 }.first { usedChairs.add(it) }
+            val chairText = chair.toString().padStart(2, '0')
             val initials = displayName.split(" ").filter { it.isNotBlank() }.take(2)
                 .mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "WJ" }
             val roleLabel = when (user.role) {
-                UserRole.ADMIN -> "Admin • Chair ${(user.assignedChair ?: 1).toString().padStart(2, '0')}"
+                UserRole.ADMIN -> "Admin • Chair $chairText"
                 UserRole.CO_ADMIN -> "Co-Admin"
-                UserRole.BARBER -> "Barber • Chair ${(user.assignedChair ?: 1).toString().padStart(2, '0')}"
+                UserRole.BARBER -> "Barber • Chair $chairText"
                 UserRole.CUSTOMER -> ""
             }
             val ratings = appts.filter {

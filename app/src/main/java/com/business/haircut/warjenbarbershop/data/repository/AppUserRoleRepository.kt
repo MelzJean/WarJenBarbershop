@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Observes user_profiles.role from Supabase and enforces 1-Admin / 1-Co-Admin constraints.
@@ -98,13 +99,18 @@ class AppUserRoleRepository(
             val obj = arr.getJSONObject(idx)
             val chair = if (obj.isNull("assigned_chair")) null else obj.optInt("assigned_chair")
             UserDirectoryEntry(
-                id = obj.optString("id"),
-                email = obj.optString("email"),
-                fullName = obj.optString("full_name", "Client"),
-                phone = obj.optString("phone", ""),
-                role = UserRole.fromDb(obj.optString("role", "customer")),
+                id = obj.optCleanString("id"),
+                email = obj.optCleanString("email"),
+                fullName = obj.optCleanString("full_name", "Customer"),
+                phone = obj.optCleanString("phone"),
+                role = UserRole.fromDb(obj.optCleanString("role", "customer")),
                 assignedChair = chair
             )
         }
     }.getOrDefault(emptyList())
+
+    private fun JSONObject.optCleanString(key: String, fallback: String = ""): String {
+        if (isNull(key)) return fallback
+        return optString(key, fallback).trim().takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) } ?: fallback
+    }
 }

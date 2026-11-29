@@ -89,6 +89,7 @@ internal fun OperatingHoursBar(
     isShopPaused: Boolean,
     onTogglePauseShop: () -> Unit,
     modifier: Modifier = Modifier,
+    canPauseShop: Boolean = true,
     onEditHoursClick: () -> Unit = {}
 ) {
     Row(
@@ -116,21 +117,23 @@ internal fun OperatingHoursBar(
             )
             Text(text = "Tap to edit hours", color = WarJenColors.AntiqueBrass, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
         }
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(4.dp))
-                .background(WarJenColors.SurfaceLowest)
-                .border(1.dp, WarJenColors.BorderHairline, RoundedCornerShape(4.dp))
-                .clickable(onClick = onTogglePauseShop)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = if (isShopPaused) "Resume Shop" else "Pause Shop",
-                color = if (isShopPaused) WarJenColors.AntiqueBrass else WarJenColors.ErrorBorder,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+        if (canPauseShop) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(WarJenColors.SurfaceLowest)
+                    .border(1.dp, WarJenColors.BorderHairline, RoundedCornerShape(4.dp))
+                    .clickable(onClick = onTogglePauseShop)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (isShopPaused) "Resume Shop" else "Pause Shop",
+                    color = if (isShopPaused) WarJenColors.AntiqueBrass else WarJenColors.ErrorBorder,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 }

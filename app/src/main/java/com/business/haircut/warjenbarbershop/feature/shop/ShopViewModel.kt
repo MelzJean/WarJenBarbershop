@@ -35,13 +35,17 @@ class ShopViewModel(
         val apptsFlow = agendaRepository?.appointments ?: MutableStateFlow(emptyList())
         combine(shopRepository.queueState, shopRepository.services, shopRepository.clockLogs, directoryFlow, apptsFlow) { queue, services, logs, directory, appts ->
             val staffUsers = directory.filter { it.role != UserRole.CUSTOMER }
+                .sortedBy { if (it.role == UserRole.ADMIN) 0 else 1 }
+            val usedChairs = mutableSetOf<Int>()
             val roster = if (staffUsers.isNotEmpty()) {
                 staffUsers.mapIndexed { idx, user ->
                     val displayName = user.fullName.ifBlank { user.email.substringBefore("@") }
                     val log = logs.lastOrNull {
                         it.staffId == user.id || it.staffName.equals(displayName, ignoreCase = true)
                     }
-                    val chairNum = (user.assignedChair ?: (idx + 1)).toString().padStart(2, '0')
+                    val preferredChair = user.assignedChair ?: if (user.role == UserRole.ADMIN) 1 else (idx + 1)
+                    val assigned = if (usedChairs.add(preferredChair)) preferredChair else generateSequence(1) { it + 1 }.first { usedChairs.add(it) }
+                    val chairNum = assigned.toString().padStart(2, '0')
                     val detail = when {
                         log == null -> "Not clocked in yet"
                         log.isClockedIn -> "Clocked in ${log.clockInTime}"

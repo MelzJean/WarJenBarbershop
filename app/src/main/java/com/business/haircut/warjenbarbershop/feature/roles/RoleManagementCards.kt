@@ -117,7 +117,9 @@ internal fun UserRoleCard(
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text(entry.fullName.ifBlank { entry.email }, color = WarJenColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val cleanEmail = entry.email.takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) && !it.endsWith("@warjen.local", ignoreCase = true) }
+                    val cleanName = entry.fullName.takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) } ?: cleanEmail ?: "Customer"
+                    Text(cleanName, color = WarJenColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(modifier = Modifier.height(2.dp))
                     val roleLabel = when (entry.role) {
                         UserRole.ADMIN -> "Admin"
@@ -126,10 +128,7 @@ internal fun UserRoleCard(
                         UserRole.CUSTOMER -> "Customer"
                     }
                     val chairLabel = entry.assignedChair?.let { "Chair ${it.toString().padStart(2, '0')}" }
-                    val subtitle = listOfNotNull(
-                        entry.email.takeIf { it.isNotBlank() && !it.endsWith("@warjen.local", ignoreCase = true) },
-                        chairLabel
-                    ).ifEmpty { listOf(roleLabel) }.joinToString(" • ")
+                    val subtitle = listOfNotNull(cleanEmail, chairLabel).ifEmpty { listOf(roleLabel) }.joinToString(" • ")
                     Text(subtitle, color = WarJenColors.TextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 RoleBadge(entry.role)
