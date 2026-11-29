@@ -48,6 +48,7 @@ class SessionStorage(context: Context) {
     suspend fun saveSession(jwtToken: String, staff: StaffUser, refreshToken: String = "") = withContext(Dispatchers.IO) {
         val encryptedJwt = encrypt(jwtToken) ?: ""
         val editor = prefs.edit()
+            .putInt(KEY_SESSION_VERSION, SESSION_VERSION)
             .putString(KEY_JWT, encryptedJwt)
             .putString(KEY_BARBER_ID, staff.barberId)
             .putString(KEY_NAME, staff.name)
@@ -95,6 +96,7 @@ class SessionStorage(context: Context) {
     }
 
     fun loadStaff(): StaffUser? {
+        if (prefs.getInt(KEY_SESSION_VERSION, 0) != SESSION_VERSION) return null
         val id = prefs.getString(KEY_BARBER_ID, null)?.takeIf { it.isNotBlank() } ?: return null
         val email = prefs.getString(KEY_EMAIL, null)?.takeIf { it.isNotBlank() } ?: return null
         val name = prefs.getString(KEY_NAME, "Barber") ?: "Barber"
@@ -166,6 +168,8 @@ class SessionStorage(context: Context) {
     }.getOrNull()
 
     private companion object {
+        const val SESSION_VERSION = 2
+        const val KEY_SESSION_VERSION = "session_version"
         const val KEYSTORE_PROVIDER = "AndroidKeyStore"
         const val KEY_ALIAS = "warjen_session_aes_key"
         const val AES_GCM_TRANSFORMATION = "AES/GCM/NoPadding"

@@ -40,7 +40,7 @@ class AppContainer(context: Context) {
     private val rtdbSyncClient = FirebaseRtdbSyncClient(httpClient, sessionStorage)
     private val sqlApiClient = SqlApiClient(httpClient, sessionStorage)
 
-    val authRepository: AuthRepository = FirebaseAuthRepository(httpClient, sessionStorage)
+    val authRepository: AuthRepository = FirebaseAuthRepository(httpClient, sessionStorage, sqlApiClient)
     val agendaRepository: AgendaRepository = DevAgendaRepository(sqlApiClient)
     val clientRepository: ClientRepository = DevClientRepository(sqlApiClient)
     val financeRepository: FinanceRepository = DevFinanceRepository(sqlApiClient)
