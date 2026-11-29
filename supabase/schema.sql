@@ -122,3 +122,32 @@ create policy "Staff write staff_clock_logs"
 on public.staff_clock_logs for all to authenticated
 using (public.is_shop_staff())
 with check (public.is_shop_staff());
+
+-- 5. client_profiles (customer-owned profile rows keyed by auth.uid())
+alter table public.client_profiles enable row level security;
+
+drop policy if exists "Allow anon read client_profiles" on public.client_profiles;
+drop policy if exists "Allow anon insert client_profiles" on public.client_profiles;
+drop policy if exists "Allow anon update client_profiles" on public.client_profiles;
+drop policy if exists "Allow anon delete client_profiles" on public.client_profiles;
+
+drop policy if exists "Owner or staff read client_profiles" on public.client_profiles;
+create policy "Owner or staff read client_profiles"
+on public.client_profiles for select to authenticated
+using (client_id = auth.uid()::text or public.is_shop_staff());
+
+drop policy if exists "Owner insert client_profiles" on public.client_profiles;
+create policy "Owner insert client_profiles"
+on public.client_profiles for insert to authenticated
+with check (client_id = auth.uid()::text);
+
+drop policy if exists "Owner update client_profiles" on public.client_profiles;
+create policy "Owner update client_profiles"
+on public.client_profiles for update to authenticated
+using (client_id = auth.uid()::text)
+with check (client_id = auth.uid()::text);
+
+drop policy if exists "Owner delete client_profiles" on public.client_profiles;
+create policy "Owner delete client_profiles"
+on public.client_profiles for delete to authenticated
+using (client_id = auth.uid()::text);

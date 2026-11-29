@@ -72,9 +72,9 @@ class ProfileViewModel(
     fun onCloseSettings() = _uiState.update { it.copy(showSettingsScreen = false, statusMessage = null) }
 
     fun onToggleSmsUpdates() {
+        val uid = customerClientId.takeIf { it.isNotBlank() } ?: return
         val next = !_uiState.value.settings.smsUpdates
         _uiState.update { it.copy(settings = it.settings.copy(smsUpdates = next)) }
-        val uid = customerClientId.takeIf { it.isNotBlank() } ?: return
         viewModelScope.launch { settingsRepository?.updateSmsAlerts(uid, next) }
     }
 
@@ -97,6 +97,7 @@ class ProfileViewModel(
     }
 
     fun onToggleFormulaSharing() {
+        val uid = customerClientId.takeIf { it.isNotBlank() } ?: return
         val next = !_uiState.value.settings.isFormulaPublic
         _uiState.update {
             it.copy(
@@ -104,7 +105,6 @@ class ProfileViewModel(
                 statusMessage = if (next) "Cut formula visible to all shop barbers." else "Cut formula restricted to your chair."
             )
         }
-        val uid = customerClientId.takeIf { it.isNotBlank() } ?: return
         viewModelScope.launch { settingsRepository?.updateFormulaSharing(uid, next) }
     }
 

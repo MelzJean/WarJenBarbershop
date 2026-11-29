@@ -18,7 +18,7 @@ class DevClientRepository(
 
     override suspend fun ensureClientProfile(clientId: String, fullName: String) {
         val cleanId = clientId.trim()
-        if (cleanId.isBlank() || _clients.value.any { it.clientId == cleanId }) return
+        if (cleanId.isBlank()) return
 
         val existingRaw = sqlApiClient?.fetchClientProfileById(cleanId)
         val parsedExisting = existingRaw?.let { raw ->
@@ -42,6 +42,7 @@ class DevClientRepository(
             return
         }
 
+        if (sqlApiClient != null && existingRaw == null) return
         val displayName = fullName.trim().ifBlank { "WarJen Member" }
         val created = ClientProfile(
             clientId = cleanId,
@@ -55,7 +56,7 @@ class DevClientRepository(
             lastSeenLabel = "Today",
             isVip = false
         )
-        _clients.update { listOf(created) + it }
+        _clients.update { listOf(created) + it.filterNot { c -> c.clientId == cleanId } }
         sqlApiClient?.insertClientProfile(created)
     }
 
