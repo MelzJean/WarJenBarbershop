@@ -15,6 +15,7 @@ import com.business.haircut.warjenbarbershop.domain.repository.AgendaRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ClientRepository
 import com.business.haircut.warjenbarbershop.domain.repository.FinanceRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ShopRepository
+import com.business.haircut.warjenbarbershop.domain.repository.UserRoleRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,16 +34,19 @@ class AdminHomeViewModel(
     private val adminSettingsRepository: AdminSettingsRepository? = null,
     private val adminNotifier: AdminNotifier? = null,
     private val clientRepository: ClientRepository? = null,
-    private val sessionStorage: SessionStorage? = null
+    private val sessionStorage: SessionStorage? = null,
+    private val userRoleRepository: UserRoleRepository? = null
 ) : ViewModel() {
 
     private val staffFilterFlow = MutableStateFlow<Pair<String, String>?>(null)
     private val _uiState = MutableStateFlow(AdminHomeUiState(selectedCalendarDate = todayDateLabel()))
     val uiState: StateFlow<AdminHomeUiState> = _uiState.asStateFlow()
     private val station = AdminStationHelper(shopRepository, adminSettingsRepository, sessionStorage, _uiState) { staffFilterFlow.value }
+    private val notifierTracker = AdminNotificationTracker(adminNotifier)
 
     fun setStaffFilter(barberId: String?, barberName: String? = null) {
         staffFilterFlow.value = if (barberId.isNullOrBlank() && barberName.isNullOrBlank()) null else (barberId.orEmpty() to barberName.orEmpty())
+        notifierTracker.reset()
     }
 
     init {
@@ -68,7 +72,7 @@ class AdminHomeViewModel(
             val counts = scopedAppts.filter { it.status != AppointmentStatus.CANCELLED }.groupingBy { it.endTime.ifBlank { today } }.eachCount()
             _uiState.update { state ->
                 val activeDate = if (state.selectedDate == DateFilter.TODAY) today else state.selectedCalendarDate.ifBlank { today }
-                val visible = scopedAppts.filter { it.status != AppointmentStatus.CANCELLED && it.endTime.ifBlank { today } == activeDate }
+                val visible = visibleForDate(scopedAppts, activeDate, today)
                 val syncedSettings = matchingLog?.let { state.stationSettings.copy(availableAsBarber = !it.roleLabel.equals("Manager", ignoreCase = true)) } ?: state.stationSettings
                 state.copy(
                     revenueText = String.format(Locale.US, "₱%.2f", txs.sumOf { it.grossAmount }),
@@ -82,21 +86,20 @@ class AdminHomeViewModel(
         }.launchIn(viewModelScope)
     }
 
+    private fun visibleForDate(appts: List<Appointment>, dateLabel: String, today: String) = appts.filter { it.status != AppointmentStatus.CANCELLED && it.endTime.ifBlank { today } == dateLabel }
+
     fun onDateSelected(filter: DateFilter) {
         val today = todayDateLabel()
         _uiState.update { state ->
             val targetDate = if (filter == DateFilter.TODAY) today else state.selectedCalendarDate.ifBlank { today }
-            val visible = filterAppointmentsForStaff(agendaRepository.appointments.value, staffFilterFlow.value)
-                .filter { it.status != AppointmentStatus.CANCELLED && it.endTime.ifBlank { today } == targetDate }
+            val visible = visibleForDate(filterAppointmentsForStaff(agendaRepository.appointments.value, staffFilterFlow.value), targetDate, today)
             state.copy(selectedDate = filter, selectedCalendarDate = targetDate, slots = mapTodayTimelineSlots(visible), statusMessage = null)
         }
     }
 
-    fun onCalendarDateSelected(dateLabel: String) {
-        val today = todayDateLabel()
-        val visible = filterAppointmentsForStaff(agendaRepository.appointments.value, staffFilterFlow.value)
-            .filter { it.status != AppointmentStatus.CANCELLED && it.endTime.ifBlank { today } == dateLabel }
-        _uiState.update { it.copy(selectedCalendarDate = dateLabel, slots = mapTodayTimelineSlots(visible), statusMessage = null) }
+    fun onCalendarDateSelected(dateLabel: String) = _uiState.update {
+        val visible = visibleForDate(filterAppointmentsForStaff(agendaRepository.appointments.value, staffFilterFlow.value), dateLabel, todayDateLabel())
+        it.copy(selectedCalendarDate = dateLabel, slots = mapTodayTimelineSlots(visible), statusMessage = null)
     }
 
     fun onTabSelected(tab: AdminTab) = _uiState.update { it.copy(selectedTab = tab, statusMessage = null) }
@@ -116,9 +119,7 @@ class AdminHomeViewModel(
     fun onPairNfcDevice(device: String) = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showNfcSheet = false, nfcTerminalLabel = "● Connected ($device)"), statusMessage = "Paired with $device.") }
     fun onRequestSignOutDialog() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showSignOutDialog = true)) }
     fun onDismissSignOutDialog() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showSignOutDialog = false)) }
-    fun onEndStationShift() {
-        if (!_uiState.value.isClockedIn) _uiState.update { it.copy(statusMessage = "Already clocked out of this station.") } else onToggleClockInOut()
-    }
+    fun onEndStationShift() = if (!_uiState.value.isClockedIn) _uiState.update { it.copy(statusMessage = "Already clocked out of this station.") } else { onToggleClockInOut(); Unit }
     fun onConfirmStationSignOut(onSignedOut: () -> Unit) = viewModelScope.launch {
         adminSettingsRepository?.signOutChair("01")
         _uiState.update { it.copy(showStationSettings = false, stationSettings = it.stationSettings.copy(showSignOutDialog = false)) }
@@ -176,18 +177,23 @@ class AdminHomeViewModel(
     fun onDismissWalkIn() = _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "") }
     fun refreshAppointments(isUserInitiated: Boolean = false) = viewModelScope.launch {
         if (isUserInitiated) _uiState.update { it.copy(isRefreshing = true) }
-        val previousById = agendaRepository.appointments.value.associateBy { it.id }
         agendaRepository.refreshAppointments()
-        notifyBookingChanges(previousById, filterAppointmentsForStaff(agendaRepository.appointments.value, staffFilterFlow.value), adminNotifier)
+        val scoped = filterAppointmentsForStaff(agendaRepository.appointments.value, staffFilterFlow.value)
+        notifierTracker.onAppointmentsRefreshed(scoped, staffFilterFlow.value != null, userRoleRepository?.directory?.value.orEmpty())
         if (isUserInitiated) _uiState.update { it.copy(isRefreshing = false) }
+    }
+    suspend fun refreshQueueState() {
+        val repo = shopRepository ?: return
+        repo.refreshQueueState()
+        notifierTracker.onQueueRefreshed(repo.queueEntries.value)
     }
     fun onConfirmWalkIn(name: String, serviceSummary: String, time: String) = viewModelScope.launch {
         val activeBarberId = staffFilterFlow.value?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid().orEmpty()
-        val targetClientId = _uiState.value.walkInPrefillClientId.trim()
         val resolvedCut = serviceSummary.trim().ifBlank { "Barber Cut" }
-        agendaRepository.addWalkIn(name, resolvedCut, 80.0, time, barberId = activeBarberId, clientId = targetClientId).onSuccess {
-            val alreadyInClients = clientRepository?.clients?.value?.any { it.name.equals(name.trim(), ignoreCase = true) } ?: true
-            if (!alreadyInClients) clientRepository?.addClient(name, "", resolvedCut.substringBefore("•").trim())
+        agendaRepository.addWalkIn(name, resolvedCut, 80.0, time, barberId = activeBarberId, clientId = _uiState.value.walkInPrefillClientId.trim()).onSuccess {
+            if (clientRepository?.clients?.value?.any { it.name.equals(name.trim(), ignoreCase = true) } == false) {
+                clientRepository.addClient(name, "", resolvedCut.substringBefore("•").trim())
+            }
             _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "", statusMessage = "Added $name at $time.") }
         }.onFailure { _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "", statusMessage = "Could not add walk-in. Please try again.") } }
     }

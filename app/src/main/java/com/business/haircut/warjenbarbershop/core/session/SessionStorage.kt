@@ -16,6 +16,7 @@ import javax.crypto.spec.GCMParameterSpec
 class SessionStorage(context: Context) {
     private val prefs = context.getSharedPreferences("warjen_staff_session", Context.MODE_PRIVATE)
     private val credPrefs = context.getSharedPreferences("warjen_saved_credentials", Context.MODE_PRIVATE)
+    private val authVault = AuthSessionVault(credPrefs, ::encrypt, ::decrypt)
 
     @Volatile private var cachedUid: String? = null
     @Volatile private var cachedAccessToken: String? = null
@@ -52,7 +53,12 @@ class SessionStorage(context: Context) {
         val encRefresh = if (refreshToken.isNotBlank()) encrypt(refreshToken) else null
         if (encRefresh != null) editor.putString(KEY_SUPA_REFRESH_TOKEN, encRefresh) else editor.remove(KEY_SUPA_REFRESH_TOKEN)
         editor.apply()
+        authVault.save(cleanName, cleanUid, refreshToken)
     }
+
+    fun loadSavedRefreshTokenForName(fullName: String): String? = authVault.findRefreshToken(fullName)
+    fun removeSavedAuthForName(fullName: String) = authVault.removeByName(fullName)
+    fun removeSavedAuthByUid(uid: String) = authVault.removeByUid(uid)
 
     fun getSupabaseUid(): String? =
         cachedUid ?: if (prefs.getInt(KEY_SESSION_VERSION, 0) != SESSION_VERSION) null

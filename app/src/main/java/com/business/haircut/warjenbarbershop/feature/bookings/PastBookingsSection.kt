@@ -82,16 +82,17 @@ private fun PastBookingCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val isRated = item.ratingStars != null
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
-                    .background(if (item.ratingStars != null) WarJenColors.DevBadgeBg else WarJenColors.SurfaceLow)
+                    .background(if (isRated) WarJenColors.DevBadgeBg else WarJenColors.SurfaceLow)
                     .border(
                         1.dp,
-                        if (item.ratingStars != null) WarJenColors.AntiqueBrass else WarJenColors.BorderHairline,
+                        if (isRated) WarJenColors.AntiqueBrass else WarJenColors.BorderHairline,
                         RoundedCornerShape(4.dp)
                     )
-                    .clickable(onClick = onRateClick)
+                    .clickable(enabled = !isRated, onClick = onRateClick)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {

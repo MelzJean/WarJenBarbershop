@@ -51,6 +51,7 @@ class AppSettingsRepository(
         if (targetEmail.isNotBlank()) {
             sqlApiClient.deleteUserProfileByEmail(targetEmail).getOrElse { return Result.failure(it) }
         }
+        sessionStorage.removeSavedAuthByUid(cleanId)
         sessionStorage.clear()
         return Result.success(Unit)
     }

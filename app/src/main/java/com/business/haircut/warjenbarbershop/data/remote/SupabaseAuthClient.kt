@@ -34,14 +34,22 @@ class SupabaseAuthClient(
         } else if (!existingUid.isNullOrBlank() || !existingToken.isNullOrBlank() || !existingRefresh.isNullOrBlank()) {
             sessionStorage.clear()
         }
+        val savedRefresh = sessionStorage.loadSavedRefreshTokenForName(fullName)
+        if (!savedRefresh.isNullOrBlank()) {
+            val restored = refreshSession(fullName, overrideRefreshToken = savedRefresh)
+            if (restored.isSuccess || !isTerminalAuthFailure(restored.exceptionOrNull())) {
+                return restored
+            }
+            sessionStorage.removeSavedAuthForName(fullName)
+        }
         val authBase = authBaseUrl() ?: return Result.failure(IllegalStateException("Sign-in is not available right now."))
         val result = httpClient.request("$authBase/signup", "POST", "{}", null, authHeaders())
         return parseAndPersist(result, fullName)
     }
 
-    suspend fun refreshSession(overrideName: String? = null): Result<String> {
+    suspend fun refreshSession(overrideName: String? = null, overrideRefreshToken: String? = null): Result<String> {
         val authBase = authBaseUrl() ?: return Result.failure(IllegalStateException("Sign-in is not available right now."))
-        val refreshToken = sessionStorage.getSupabaseRefreshToken()
+        val refreshToken = overrideRefreshToken?.takeIf { it.isNotBlank() } ?: sessionStorage.getSupabaseRefreshToken()
         if (refreshToken.isNullOrBlank()) {
             sessionStorage.clear()
             return Result.failure(IllegalStateException("Missing refresh token."))

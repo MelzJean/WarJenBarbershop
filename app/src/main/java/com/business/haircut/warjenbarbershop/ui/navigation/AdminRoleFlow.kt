@@ -34,7 +34,7 @@ internal fun AdminRoleFlow(
 ) {
     val container = LocalAppContainer.current
     val adminHomeViewModel = flowViewModel {
-        AdminHomeViewModel(container.agendaRepository, container.financeRepository, container.shopRepository, container.adminSettingsRepository, container.adminNotifier, container.clientRepository, container.sessionStorage)
+        AdminHomeViewModel(container.agendaRepository, container.financeRepository, container.shopRepository, container.adminSettingsRepository, container.adminNotifier, container.clientRepository, container.sessionStorage, container.userRoleRepository)
     }
     val clientsViewModel = flowViewModel { ClientsViewModel(container.clientRepository, container.agendaRepository) }
     val metricsViewModel = flowViewModel {
@@ -76,7 +76,7 @@ internal fun AdminRoleFlow(
         onPollFast = {
             coroutineScope {
                 launch { adminHomeViewModel.refreshAppointments() }
-                launch { container.shopRepository.refreshQueueState() }
+                launch { adminHomeViewModel.refreshQueueState() }
             }
         },
         onPollDirectory = {
@@ -106,7 +106,7 @@ internal fun AdminRoleFlow(
             adminHomeViewModel.onTabSelected(nextTab)
             if (nextTab == AdminTab.AGENDA || nextTab == AdminTab.SHOP) {
                 scope.launch { adminHomeViewModel.refreshAppointments() }
-                scope.launch { container.shopRepository.refreshQueueState() }
+                scope.launch { adminHomeViewModel.refreshQueueState() }
             }
         }
     }
@@ -126,7 +126,7 @@ internal fun AdminRoleFlow(
         onTabSelected = selectAdminTab,
         onRefresh = {
             adminHomeViewModel.refreshAppointments(isUserInitiated = true)
-            scope.launch { container.shopRepository.refreshQueueState() }
+            scope.launch { adminHomeViewModel.refreshQueueState() }
         },
         onClockToggleClick = adminHomeViewModel::onToggleClockInOut,
         onDecrementWaitingClick = adminHomeViewModel::onOpenQueueSheet,

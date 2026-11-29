@@ -102,7 +102,9 @@ class BookingsViewModel(
                         clientRepository.addClient(customerName, "", cleanTitle)
                     }
                     if (resolvedBarberId.isNotBlank()) financeRepository.logTransaction(resolvedBarberId, parsedPrice, 0.0, PaymentMethod.CASH)
-                    adminNotifier?.notify("New Booking Confirmed", "$cleanTitle with $barber ($slot)")
+                    val notifDate = scheduledDate.ifBlank { "Today" }
+                    val notifTime = if (isNow) "Now" else shortTime
+                    adminNotifier?.notify("New Booking", "$customerName booked a $cleanTitle on $notifDate at $notifTime")
                     emailEngineService.sendBookingConfirmation("", customerName, cleanTitle, barber, slot, priceText)
                     _uiState.update {
                         it.copy(upcoming = savedBooking, bookingDraft = null, confirmedBooking = savedBooking, selectedSegment = BookingSegment.UPCOMING, statusMessage = null)
@@ -155,13 +157,23 @@ class BookingsViewModel(
     }
 
     fun onRebookClick(item: PastBookingItem) = openBookingFlow(initialService = item.serviceTitle)
-    fun onRateBarberClick(item: PastBookingItem) = _uiState.update { it.copy(ratingTarget = item, statusMessage = null) }
+    fun onRateBarberClick(item: PastBookingItem) {
+        if (item.ratingStars != null) return
+        _uiState.update { it.copy(ratingTarget = item, statusMessage = null) }
+    }
     fun onRateUpcomingClick(booking: UpcomingBooking) {
+        val existing = agendaRepository.appointments.value.firstOrNull { it.id == booking.id }
+        if (existing?.ratingStars != null) return
         val item = PastBookingItem(booking.id, booking.dateTimeText, booking.serviceSummary.substringBefore("•").trim(), booking.barberName, booking.barberNote, "Book Again")
         _uiState.update { it.copy(ratingTarget = item, statusMessage = null) }
     }
     fun onDismissRating() = _uiState.update { it.copy(ratingTarget = null) }
     fun onSubmitRating(appointmentId: String, stars: Int) = viewModelScope.launch {
+        val existing = agendaRepository.appointments.value.firstOrNull { it.id == appointmentId }
+        if (existing?.ratingStars != null) {
+            _uiState.update { it.copy(ratingTarget = null, statusMessage = "This cut has already been rated.") }
+            return@launch
+        }
         agendaRepository.rateAppointment(appointmentId, stars)
             .onSuccess { _uiState.update { it.copy(ratingTarget = null, statusMessage = "Rated $stars/5 stars. Thank you!") } }
             .onFailure { _uiState.update { it.copy(ratingTarget = null, statusMessage = "Could not save rating. Please try again.") } }
