@@ -1,6 +1,6 @@
 ---
 name: data-layer
-description: Standards and patterns for the `data/` package (`data/remote` and `data/repository`) in WarJenBarbershop. Trigger when adding or editing REST clients, Supabase PostgREST/Storage calls, Firebase Auth sync, JSON parsing, or `*Repository` implementations.
+description: Standards and patterns for the `data/` package (`data/remote` and `data/repository`) in WarJenBarbershop. Trigger when adding or editing REST clients, Supabase anonymous Auth/PostgREST/Storage calls, JSON parsing, or `*Repository` implementations.
 ---
 
 # `data/` Layer (Remote Clients & Repositories)
@@ -19,9 +19,9 @@ Each remote client wraps `JsonHttpClient` (and `SessionStorage` for encrypted to
 - `SqlApiClient` (`RemoteSyncAndSqlClient.kt`): Supabase PostgREST (`/rest/v1/*`) using `apikey = BackendConfig.supabaseAnonKey`, `Prefer: return=minimal`, and `sessionStorage.getSupabaseAccessToken()` for authenticated writes and profile queries (`user_profiles`, `appointments`, `client_profiles`, `ledger_transactions`).
 - `ShopSqlClient.kt`: Supabase PostgREST client for `shop_queue_settings`, `shop_queue_entries`, and `staff_clock_logs`.
 - `RemoteGalleryClient.kt`: Supabase PostgREST (`haircut_gallery`) + Storage (`/storage/v1/object/haircut-gallery/...`) upload on `Dispatchers.IO`.
-- `FirebaseAuthRepository` & `StaffProfileResolver` (`RemoteAuthAndGasService.kt`, `StaffProfileResolver.kt`): Legacy Firebase Auth REST + Supabase `user_profiles` resolver.
 
 ## 3. `data/repository/` Implementations
+- `AppUserRoleRepository.kt`: Maps the anonymous Supabase UID to `AppRole` from `user_profiles` and caches the resolved role in memory.
 - **In-Memory Reactive State:** Hold a private `MutableStateFlow<...>` and expose `override val ...: StateFlow<...> = _...asStateFlow()`.
 - **Optimistic Local Update + Remote Sync:** Update `_state.update { ... }` immediately for responsive UI, then call the remote client (`sqlApiClient?.`).
 - **Safe JSON Parsing:** Wrap `JSONArray`/`JSONObject` parsing in `runCatching { ... }`, using `.optString(...)`, `.optDouble(...)`, `.optBoolean(...)`, `.isNull(...)`, and enum fallbacks.

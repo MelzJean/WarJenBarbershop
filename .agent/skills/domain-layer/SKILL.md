@@ -18,7 +18,7 @@ Package root: `com.business.haircut.warjenbarbershop.domain`
   - `Appointment`, `ClientProfile`, `LedgerTransaction`, `ShopService`, `LiveQueueState`, `LiveChairState`, `UserDirectoryEntry`, `GalleryCutItem`.
 - **Enums for finite states:**
   - `AppointmentStatus` (`CONFIRMED`, `IN_CHAIR`, `PAID`, `NO_SHOW`, `CANCELLED`)
-  - `PaymentMethod` (`CASH`, `GPAY`, `CARD`)
+  - `PaymentMethod` (`CASH`)
   - `UserRole(val dbValue: String)` (`ADMIN`, `CO_ADMIN`, `BARBER`, `CUSTOMER`) with `companion object { fun fromDb(value: String): UserRole }` for safe DB string mapping.
 - **Sealed hierarchy for app routing:**
   - `sealed interface AppRole` (`Admin`, `data class Barber(val chairNumber: Int = 1)`, `Customer`).
