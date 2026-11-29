@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
+import com.business.haircut.warjenbarbershop.core.designsystem.spotlightTarget
 import com.business.haircut.warjenbarbershop.domain.model.GalleryCutItem
 import com.business.haircut.warjenbarbershop.feature.gallery.CutGenderToggleRow
 import com.business.haircut.warjenbarbershop.feature.gallery.galleryCutResId
@@ -50,10 +51,12 @@ internal fun CustomerDiscoverGalleryRow(
         val womensCuts = cuts.filter(::isWomensCut)
         val visibleCuts = if (showWomens) womensCuts else mensCuts
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            CutGenderToggleRow(
-                showWomens = showWomens,
-                onSelectWomens = { showWomens = it }
-            )
+            Box(modifier = Modifier.spotlightTarget("customer_gallery")) {
+                CutGenderToggleRow(
+                    showWomens = showWomens,
+                    onSelectWomens = { showWomens = it }
+                )
+            }
             if (visibleCuts.isEmpty()) {
                 Text(
                     text = if (showWomens) "No women's cuts match your search." else "No men's cuts match your search.",

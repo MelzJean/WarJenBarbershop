@@ -79,9 +79,9 @@ internal fun CustomerAppFlow(
     }
     val customerTourSteps = remember {
         listOf(
-            SpotlightStep("customer_services", "Pick a Haircut or Service", "Tap any service card to select your haircut and start booking."),
+            SpotlightStep("customer_gallery", "Pick a Cut Style", "Switch between men's and women's styles and tap any look to book."),
             SpotlightStep("customer_barbers", "Choose Your Barber", "Tap the barber icon to see who is on duty and pick your preferred barber.", isCircular = true),
-            SpotlightStep("customer_gallery", "Browse Styles & Book", "Explore men's and women's cut styles or pick a look to lock in your spot."),
+            SpotlightStep("customer_walkin_queue", "Join Walk-In Queue", "Tap Join Queue when the shop is open to save your walk-in spot."),
             SpotlightStep("customer_bookings_tab", "Appointments & History", "Open Bookings anytime to view, reschedule, or cancel your upcoming appointment.")
         )
     }

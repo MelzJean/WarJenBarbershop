@@ -92,9 +92,11 @@ fun SpotlightCoachMarkOverlay(
     onFinish: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (steps.isEmpty()) return
-    var currentIndex by remember { mutableIntStateOf(0) }
-    val step = steps.getOrNull(currentIndex) ?: return
+    val activeSteps = steps.filter { registry.targets[it.targetKey]?.let { r -> !r.isEmpty } == true }
+    if (activeSteps.isEmpty()) return
+    var currentIndex by remember(activeSteps.size) { mutableIntStateOf(0) }
+    val safeIndex = currentIndex.coerceIn(0, activeSteps.lastIndex)
+    val step = activeSteps[safeIndex]
     val density = LocalDensity.current
 
     BoxWithConstraints(
@@ -164,7 +166,7 @@ fun SpotlightCoachMarkOverlay(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("${currentIndex + 1} of ${steps.size}", color = WarJenColors.AntiqueBrass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("${safeIndex + 1} of ${activeSteps.size}", color = WarJenColors.AntiqueBrass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text("Skip", color = WarJenColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onFinish).padding(horizontal = 4.dp))
                 }
                 Text(step.title, color = WarJenColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -176,11 +178,11 @@ fun SpotlightCoachMarkOverlay(
                         .clip(RoundedCornerShape(8.dp))
                         .background(WarJenColors.AntiqueBrass)
                         .clickable {
-                            if (currentIndex < steps.lastIndex) currentIndex++ else onFinish()
+                            if (safeIndex < activeSteps.lastIndex) currentIndex = safeIndex + 1 else onFinish()
                         }
                         .padding(horizontal = 18.dp, vertical = 8.dp)
                 ) {
-                    Text(if (currentIndex < steps.lastIndex) "Next" else "Done", color = WarJenColors.Obsidian, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(if (safeIndex < activeSteps.lastIndex) "Next" else "Done", color = WarJenColors.Obsidian, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
             if (!placeBelow) TooltipArrow(pointUp = false, xCenterPx = arrowOffsetX)

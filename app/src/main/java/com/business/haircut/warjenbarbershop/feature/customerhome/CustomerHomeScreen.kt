@@ -92,7 +92,9 @@ fun CustomerHomeScreen(
                             ) {
                                 CustomerSearchBar(uiState.searchQuery, onSearchQueryChanged)
                                 if (uiState.isWalkInQueueOpen) {
-                                    WalkInQueueStatusCard(uiState.isInWalkInQueue, uiState.queueSummary, onToggleWalkInQueue)
+                                    Box(modifier = Modifier.spotlightTarget("customer_walkin_queue")) {
+                                        WalkInQueueStatusCard(uiState.isInWalkInQueue, uiState.queueSummary, onToggleWalkInQueue)
+                                    }
                                 }
                                 if (uiState.recentCutTitle.isNotBlank()) {
                                     RecentCutRebookCard(uiState.recentCutTitle, uiState.recentCutSubtitle, uiState.recentCutPrice, onBookAgainClick)
@@ -111,9 +113,7 @@ fun CustomerHomeScreen(
                                     }
                                 }
                                 if (uiState.galleryCuts.isNotEmpty()) {
-                                    Box(modifier = Modifier.spotlightTarget("customer_gallery")) {
-                                        CustomerDiscoverGalleryRow(uiState.galleryCuts, onGalleryCutClick)
-                                    }
+                                    CustomerDiscoverGalleryRow(uiState.galleryCuts, onGalleryCutClick)
                                 }
                                 uiState.statusMessage?.let { msg ->
                                     Text(text = msg, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -151,7 +151,9 @@ fun CustomerHomeScreen(
                                 CustomerTopBar(uiState.locationLabel, uiState.shopName, onNotificationsClick, onBarbersClick = onBarbersClick)
                                 CustomerSearchBar(uiState.searchQuery, onSearchQueryChanged)
                                 if (uiState.isWalkInQueueOpen) {
-                                    WalkInQueueStatusCard(uiState.isInWalkInQueue, uiState.queueSummary, onToggleWalkInQueue)
+                                    Box(modifier = Modifier.spotlightTarget("customer_walkin_queue")) {
+                                        WalkInQueueStatusCard(uiState.isInWalkInQueue, uiState.queueSummary, onToggleWalkInQueue)
+                                    }
                                 }
                             }
                             PullToRefreshBox(
@@ -180,9 +182,7 @@ fun CustomerHomeScreen(
                                     Text(text = msg, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                                 }
                                 if (uiState.galleryCuts.isNotEmpty()) {
-                                    Box(modifier = Modifier.spotlightTarget("customer_gallery")) {
-                                        CustomerDiscoverGalleryRow(uiState.galleryCuts, onGalleryCutClick)
-                                    }
+                                    CustomerDiscoverGalleryRow(uiState.galleryCuts, onGalleryCutClick)
                                     Spacer(modifier = Modifier.height(16.dp))
                                 }
                             }
