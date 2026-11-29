@@ -28,56 +28,6 @@ import androidx.compose.ui.unit.sp
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
 
 @Composable
-internal fun BookingsHeaderAndTabs(
-    selectedSegment: BookingSegment,
-    onSegmentSelected: (BookingSegment) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(text = "My Bookings", color = WarJenColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = "Manage schedule & view cut formulas",
-            color = WarJenColors.TextSecondary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            BookingSegment.entries.forEach { segment ->
-                val selected = segment == selectedSegment
-                Box(
-                    modifier = Modifier
-                        .height(34.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (selected) WarJenColors.BorderSubtle else WarJenColors.SurfaceLow)
-                        .border(
-                            width = 1.dp,
-                            color = if (selected) WarJenColors.AntiqueBrass else WarJenColors.BorderHairline,
-                            shape = RoundedCornerShape(6.dp)
-                        )
-                        .clickable { onSegmentSelected(segment) }
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = segment.label,
-                        color = if (selected) WarJenColors.AntiqueBrass else WarJenColors.TextSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun HeroAppointmentCard(
     booking: UpcomingBooking,
     onDirectionsClick: () -> Unit,

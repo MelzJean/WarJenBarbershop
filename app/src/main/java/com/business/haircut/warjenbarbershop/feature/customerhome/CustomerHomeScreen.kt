@@ -137,57 +137,18 @@ fun CustomerHomeScreen(
                     when (uiState.selectedTab) {
                         CustomerTab.BOOKINGS -> bookingsContent()
                         CustomerTab.PROFILE -> profileContent()
-                        CustomerTab.DISCOVER -> Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .then(if (isMediumTablet) Modifier.widthIn(max = 680.dp) else Modifier)
-                                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                CustomerTopBar(uiState.locationLabel, uiState.shopName, onNotificationsClick, onBarbersClick = onBarbersClick)
-                                CustomerSearchBar(uiState.searchQuery, onSearchQueryChanged)
-                                if (uiState.isWalkInQueueOpen) {
-                                    Box(modifier = Modifier.spotlightTarget("customer_walkin_queue")) {
-                                        WalkInQueueStatusCard(uiState.isInWalkInQueue, uiState.queueSummary, onToggleWalkInQueue)
-                                    }
-                                }
-                            }
-                            PullToRefreshBox(
-                                isRefreshing = uiState.isRefreshing,
-                                onRefresh = onRefresh,
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
-                                contentAlignment = Alignment.TopCenter
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .then(if (isMediumTablet) Modifier.widthIn(max = 680.dp) else Modifier)
-                                        .verticalScroll(rememberScrollState())
-                                        .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                                ) {
-                                if (uiState.recentCutTitle.isNotBlank()) {
-                                    RecentCutRebookCard(uiState.recentCutTitle, uiState.recentCutSubtitle, uiState.recentCutPrice, onBookAgainClick)
-                                }
-                                if (uiState.services.isNotEmpty()) {
-                                    Box(modifier = Modifier.spotlightTarget("customer_services")) {
-                                        SignatureServicesSection(uiState.services, onServiceClick)
-                                    }
-                                }
-                                uiState.statusMessage?.let { msg ->
-                                    Text(text = msg, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                                }
-                                if (uiState.galleryCuts.isNotEmpty()) {
-                                    CustomerDiscoverGalleryRow(uiState.galleryCuts, onGalleryCutClick)
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                }
-                            }
-                        }
-                        }
+                        CustomerTab.DISCOVER -> CustomerDiscoverTabBody(
+                            uiState = uiState,
+                            isMediumTablet = isMediumTablet,
+                            onSearchQueryChanged = onSearchQueryChanged,
+                            onToggleWalkInQueue = onToggleWalkInQueue,
+                            onBookAgainClick = onBookAgainClick,
+                            onServiceClick = onServiceClick,
+                            onNotificationsClick = onNotificationsClick,
+                            onBarbersClick = onBarbersClick,
+                            onGalleryCutClick = onGalleryCutClick,
+                            onRefresh = onRefresh
+                        )
                     }
                 }
             }

@@ -88,6 +88,10 @@ class AppUserRoleRepository(
         _currentRole.value = null
     }
 
+    override fun clearCache() {
+        _directory.value = emptyList()
+    }
+
     private fun parseEntries(jsonString: String): List<UserDirectoryEntry> = runCatching {
         val arr = JSONArray(jsonString)
         List(arr.length()) { idx ->

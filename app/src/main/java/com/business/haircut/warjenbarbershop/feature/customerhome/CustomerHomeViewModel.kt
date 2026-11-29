@@ -3,8 +3,6 @@ package com.business.haircut.warjenbarbershop.feature.customerhome
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
-import com.business.haircut.warjenbarbershop.domain.model.AppointmentStatus
-import com.business.haircut.warjenbarbershop.domain.model.UserRole
 import com.business.haircut.warjenbarbershop.domain.repository.AgendaRepository
 import com.business.haircut.warjenbarbershop.domain.repository.GalleryRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ShopRepository
@@ -16,7 +14,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 class CustomerHomeViewModel(
     private val shopRepository: ShopRepository,
@@ -42,58 +39,8 @@ class CustomerHomeViewModel(
             combine(shopRepository.queueEntries, shopRepository.clockLogs) { qEntries, logs -> qEntries to logs }
         ) { (queue, services, query), cuts, appts, directory, (queueEntries, clockLogs) ->
             val q = query.trim().lowercase()
-            val mappedServices = services.map { s ->
-                SignatureServiceItem(s.serviceId, s.title, "${s.durationDetail} • ${s.durationMins}m", String.format(Locale.US, "₱%.2f", s.price))
-            }
-            val filteredServices = if (q.isEmpty()) mappedServices else mappedServices.filter {
-                it.name.lowercase().contains(q) || it.description.lowercase().contains(q)
-            }
-            val shopBarbers = directory
-                .filter { it.role != UserRole.CUSTOMER }
-                .mapNotNull { user ->
-                    val displayName = user.fullName.ifBlank { user.email.substringBefore("@") }
-                    val matchingLog = clockLogs.firstOrNull {
-                        it.staffId == user.id ||
-                            it.staffName.equals(displayName, ignoreCase = true) ||
-                            (user.role == UserRole.ADMIN && it.staffId == "admin-01")
-                    }
-                    val isOnline = matchingLog?.isClockedIn == true
-                    val isManagerOnly = (user.role == UserRole.ADMIN || user.role == UserRole.CO_ADMIN) &&
-                        matchingLog?.roleLabel.equals("Manager", ignoreCase = true)
-                    if (!isOnline || isManagerOnly) return@mapNotNull null
-                    val initials = displayName.split(" ")
-                        .filter { it.isNotBlank() }
-                        .take(2)
-                        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-                        .joinToString("")
-                        .ifBlank { "WJ" }
-                    val roleLabel = when (user.role) {
-                        UserRole.ADMIN -> "Admin • Chair ${(user.assignedChair ?: 1).toString().padStart(2, '0')}"
-                        UserRole.CO_ADMIN -> "Co-Admin"
-                        UserRole.BARBER -> "Barber • Chair ${(user.assignedChair ?: 1).toString().padStart(2, '0')}"
-                        UserRole.CUSTOMER -> ""
-                    }
-                    val ratings = appts.filter {
-                        it.ratingStars != null && (it.barberId == user.id || (user.role == UserRole.ADMIN && it.barberId == "barber-01"))
-                    }.mapNotNull { it.ratingStars }
-                    val ratingText = if (ratings.isEmpty()) {
-                        "New"
-                    } else {
-                        "★ ${String.format(Locale.US, "%.1f", ratings.average())} (${ratings.size})"
-                    }
-                    BarberShowcaseItem(
-                        id = user.id,
-                        initials = initials,
-                        name = displayName,
-                        role = roleLabel,
-                        rating = ratingText,
-                        nextSlot = "Online",
-                        isFeatured = user.role == UserRole.ADMIN
-                    )
-                }
-            val filteredBarbers = if (q.isEmpty()) shopBarbers else shopBarbers.filter {
-                it.name.lowercase().contains(q) || it.role.lowercase().contains(q)
-            }
+            val filteredServices = mapAndFilterServices(services, q)
+            val filteredBarbers = buildOnlineShopBarbers(directory, clockLogs, appts, q)
             val filteredCuts = if (q.isEmpty()) cuts else cuts.filter {
                 it.title.lowercase().contains(q) || it.category.lowercase().contains(q)
             }
@@ -102,28 +49,7 @@ class CustomerHomeViewModel(
             } else {
                 "Walk-in queue is currently paused"
             }
-            val notices = buildList {
-                appts.filter { it.status == AppointmentStatus.IN_CHAIR || it.status == AppointmentStatus.CONFIRMED }
-                    .forEach { appt ->
-                        val inChair = appt.status == AppointmentStatus.IN_CHAIR
-                        add(
-                            CustomerNotificationItem(
-                                id = "appt-${appt.id}",
-                                title = if (inChair) "Your Chair Is Ready" else "Upcoming Appointment",
-                                detail = "${appt.serviceTitle} • ${appt.endTime.ifBlank { "Today" }} ${appt.startTime}",
-                                badge = if (inChair) "IN CHAIR" else "CONFIRMED"
-                            )
-                        )
-                    }
-                add(
-                    CustomerNotificationItem(
-                        id = "queue-status",
-                        title = if (queue.isOpen) "Walk-In Queue Open" else "Walk-In Queue Paused",
-                        detail = queueMsg,
-                        badge = if (queue.isOpen) "LIVE" else "PAUSED"
-                    )
-                )
-            }
+            val notices = buildCustomerNotices(appts, queue, queueMsg)
             val customerUid = sessionStorage?.getSupabaseUid().orEmpty()
             val isCustomerInQueue = queue.isOpen && customerUid.isNotBlank() && queueEntries.any {
                 it.userId == customerUid

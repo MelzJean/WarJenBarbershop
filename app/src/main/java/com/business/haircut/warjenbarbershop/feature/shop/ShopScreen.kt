@@ -172,16 +172,10 @@ fun ShopScreen(
                         onEditHoursClick = onEditHoursClick
                     )
                     if (uiState.canManageRoles) {
-                        SettingsSectionGroup("STAFF & ACCESS CONTROL") {
-                            SettingsArrowRow("Manage Roles & Staff", "Promote barbers or assign Co-Admin", onClick = onManageRolesClick)
-                        }
+                        SettingsSectionGroup("STAFF & ACCESS CONTROL") { SettingsArrowRow("Manage Roles & Staff", "Promote barbers or assign Co-Admin", onClick = onManageRolesClick) }
                     }
-                    SettingsSectionGroup("PORTFOLIO & STYLES") {
-                        SettingsArrowRow("Haircut Gallery", "Browse or add shop haircut photos", onClick = onOpenGalleryClick)
-                    }
-                    uiState.statusMessage?.let { msg ->
-                        Text(text = msg, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    }
+                    SettingsSectionGroup("PORTFOLIO & STYLES") { SettingsArrowRow("Haircut Gallery", "Browse or add shop haircut photos", onClick = onOpenGalleryClick) }
+                    uiState.statusMessage?.let { Text(text = it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
                 }
@@ -194,13 +188,5 @@ fun ShopScreen(
 @Preview(name = "Tablet Landscape", widthDp = 1280, heightDp = 800, showBackground = true)
 @Composable
 private fun ShopScreenPreview() {
-    WarJenBarbershopTheme {
-        ShopScreen(
-            uiState = ShopUiState(),
-            onToggleWalkIns = {},
-            onSettingsClick = {},
-            onEditMenuClick = {},
-            onTogglePauseShop = {}
-        )
-    }
+    WarJenBarbershopTheme { ShopScreen(ShopUiState(), {}, {}, {}, {}) }
 }

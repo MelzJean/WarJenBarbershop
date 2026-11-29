@@ -97,6 +97,7 @@ interface UserRoleRepository {
     suspend fun deleteUser(userId: String): Result<Unit> = Result.success(Unit)
     fun setGuestCustomerRole()
     fun clearRole()
+    fun clearCache()
 }
 
 interface GalleryRepository {
@@ -105,6 +106,7 @@ interface GalleryRepository {
     suspend fun addCutWithBytes(title: String, category: String, imageBytes: ByteArray, barberName: String): Result<Unit>
     suspend fun addCutWithUrl(title: String, category: String, imageUrl: String, barberName: String): Result<Unit>
     suspend fun deleteCut(id: String): Result<Unit>
+    fun clearCache()
 }
 
 interface SettingsRepository {

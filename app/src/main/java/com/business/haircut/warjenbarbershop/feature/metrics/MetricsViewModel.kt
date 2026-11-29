@@ -196,7 +196,5 @@ class MetricsViewModel(
 
 private data class MetricsInputs(
     val txs: List<com.business.haircut.warjenbarbershop.domain.model.LedgerTransaction>,
-    val bal: Double,
-    val appts: List<Appointment>,
-    val period: MetricsPeriod
+    val bal: Double, val appts: List<Appointment>, val period: MetricsPeriod
 )

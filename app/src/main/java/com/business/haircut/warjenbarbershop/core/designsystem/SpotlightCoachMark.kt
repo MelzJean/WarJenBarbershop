@@ -189,19 +189,3 @@ fun SpotlightCoachMarkOverlay(
         }
     }
 }
-
-@Composable
-private fun TooltipArrow(pointUp: Boolean, xCenterPx: Float) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(10.dp)) {
-        val halfW = 8.dp.toPx()
-        val path = Path().apply {
-            if (pointUp) {
-                moveTo(xCenterPx, 0f); lineTo(xCenterPx - halfW, size.height); lineTo(xCenterPx + halfW, size.height)
-            } else {
-                moveTo(xCenterPx, size.height); lineTo(xCenterPx - halfW, 0f); lineTo(xCenterPx + halfW, 0f)
-            }
-            close()
-        }
-        drawPath(path, color = WarJenColors.AntiqueBrass)
-    }
-}

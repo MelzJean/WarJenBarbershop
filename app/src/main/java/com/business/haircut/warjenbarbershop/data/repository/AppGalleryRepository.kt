@@ -57,25 +57,18 @@ class AppGalleryRepository(
 
     private val _cuts = MutableStateFlow<List<GalleryCutItem>>(emptyList())
     override val cuts: StateFlow<List<GalleryCutItem>> = _cuts.asStateFlow()
+    private val dismissedStarterIds = mutableSetOf<String>()
 
     override suspend fun refreshGallery() {
         val raw = remoteGalleryClient.fetchGallery()
         if (raw == null) {
-            if (_cuts.value.isEmpty()) _cuts.value = starterCuts
+            if (_cuts.value.isEmpty()) _cuts.value = starterCuts.filterNot { it.id in dismissedStarterIds }
             return
         }
         val remote = parseCuts(raw)
         val existingUrls = remote.map { it.imageUrl }.toSet()
-        val missing = starterCuts.filter { it.imageUrl !in existingUrls }
-        if (missing.isNotEmpty()) {
-            missing.reversed().forEach { cut ->
-                remoteGalleryClient.insertCut(cut.title, cut.category, cut.imageUrl, cut.barberName)
-            }
-            val seededRaw = remoteGalleryClient.fetchGallery()
-            _cuts.value = if (seededRaw != null) parseCuts(seededRaw).ifEmpty { remote + missing } else remote + missing
-        } else {
-            _cuts.value = remote
-        }
+        val localStarters = starterCuts.filter { it.imageUrl !in existingUrls && it.id !in dismissedStarterIds }
+        _cuts.value = remote + localStarters
     }
 
     override suspend fun addCutWithBytes(
@@ -108,10 +101,20 @@ class AppGalleryRepository(
     }
 
     override suspend fun deleteCut(id: String): Result<Unit> {
+        if (id.startsWith("starter-")) {
+            dismissedStarterIds.add(id)
+            _cuts.update { list -> list.filterNot { it.id == id } }
+            return Result.success(Unit)
+        }
         val res = remoteGalleryClient.deleteCut(id)
         if (res.isFailure) return Result.failure(res.exceptionOrNull() ?: IllegalStateException("Delete failed."))
         _cuts.update { list -> list.filterNot { it.id == id } }
         return Result.success(Unit)
+    }
+
+    override fun clearCache() {
+        _cuts.value = emptyList()
+        dismissedStarterIds.clear()
     }
 
     private fun parseCuts(json: String): List<GalleryCutItem> = runCatching {

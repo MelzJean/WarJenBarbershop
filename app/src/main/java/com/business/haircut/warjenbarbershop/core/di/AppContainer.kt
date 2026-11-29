@@ -58,6 +58,8 @@ class AppContainer(context: Context) {
         clientRepository.clearCache()
         financeRepository.clearCache()
         shopRepository.clearCache()
+        userRoleRepository.clearCache()
+        galleryRepository.clearCache()
     }
 }
 
