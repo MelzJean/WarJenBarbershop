@@ -11,7 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Supabase PostgREST client for shop_chairs, shop_queue_settings, shop_queue_entries, and staff_clock_logs.
+ * Supabase PostgREST client for shop_queue_settings, shop_queue_entries, and staff_clock_logs.
  */
 class ShopSqlClient(
     private val httpClient: JsonHttpClient,
@@ -44,6 +44,7 @@ class ShopSqlClient(
     suspend fun insertQueueEntry(entry: QueueWaitingEntry) {
         val base = baseUrl() ?: return
         val bearer = writeBearer() ?: return
+        deleteQueueEntry(entry.customerName)
         val payload = JSONObject().put("id", entry.id).put("customer_name", entry.customerName)
             .put("joined_at", entry.joinedAt).put("cut_style", entry.cutStyle).toString()
         httpClient.request("$base/shop_queue_entries", "POST", payload, bearer, headers(upsert = true))
@@ -65,7 +66,7 @@ class ShopSqlClient(
         val bearer = readBearer() ?: return null
         val settingsRaw = httpClient.request("$base/shop_queue_settings?id=eq.default&select=*", "GET", null, bearer, headers()).getOrNull() ?: return null
         val settingsObj = runCatching { JSONArray(settingsRaw).optJSONObject(0) }.getOrNull()
-        val isOpen = settingsObj?.optBoolean("is_open", false) ?: false
+        val isOpen = settingsObj?.optBoolean("is_open", true) ?: true
         val waitMins = settingsObj?.optInt("est_wait_mins", 15) ?: 15
 
         val entriesRaw = httpClient.request("$base/shop_queue_entries?select=*&order=created_at.asc", "GET", null, bearer, headers()).getOrNull() ?: "[]"
@@ -95,7 +96,7 @@ class ShopSqlClient(
 
     suspend fun readClockLogs(): List<StaffClockLog>? {
         val base = baseUrl() ?: return null
-        val bearer = writeBearer() ?: return null
+        val bearer = readBearer() ?: return null
         val raw = httpClient.request("$base/staff_clock_logs?select=*", "GET", null, bearer, headers()).getOrNull() ?: return null
         return runCatching {
             val arr = JSONArray(raw)

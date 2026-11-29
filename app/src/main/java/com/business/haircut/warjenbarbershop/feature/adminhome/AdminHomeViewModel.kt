@@ -77,7 +77,7 @@ class AdminHomeViewModel(
             val staffFilter = packed[3] as Pair<String, String>?
 
             val scopedAppts = filterForStaff(appts, staffFilter)
-            val activeStaffId = staffFilter?.first?.ifBlank { "admin-01" } ?: "admin-01"
+            val activeStaffId = staffFilter?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid() ?: "admin-01"
             val clockedIn = clockLogs.firstOrNull { it.staffId == activeStaffId }?.isClockedIn ?: false
             val gross = txs.sumOf { it.grossAmount }
             val tips = txs.sumOf { it.tipAmount }
@@ -199,8 +199,7 @@ class AdminHomeViewModel(
         val appt = agendaRepository.appointments.value.firstOrNull { it.id == slotId } ?: return
         viewModelScope.launch {
             agendaRepository.startHaircut(slotId)
-            shopRepository?.updateChairState("01", "IN_CHAIR", appt.clientName)
-            shopRepository?.updateWaitingCount(-1)
+            shopRepository?.leaveWalkInQueue(appt.clientName)
             _uiState.update { it.copy(statusMessage = "Started haircut for ${appt.clientName}.") }
         }
     }
@@ -210,7 +209,7 @@ class AdminHomeViewModel(
     fun onConfirmPayment(slotId: String, tipAmount: Double, method: String) {
         val target = _uiState.value.slots.filterIsInstance<TimelineSlot.InChair>().firstOrNull { it.id == slotId } ?: return
         val payMethod = PaymentMethod.CASH
-        val activeBarberId = staffFilterFlow.value?.first?.ifBlank { "barber-01" } ?: "barber-01"
+        val activeBarberId = staffFilterFlow.value?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid() ?: "barber-01"
         val doneTime = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
         viewModelScope.launch {
             agendaRepository.markPaid(slotId)
@@ -249,9 +248,7 @@ class AdminHomeViewModel(
 
     fun onToggleClockInOut() {
         val filter = staffFilterFlow.value
-        val staffId = filter?.first?.ifBlank { sessionStorage?.getSupabaseUid() ?: "admin-01" }
-            ?: sessionStorage?.getSupabaseUid()
-            ?: "admin-01"
+        val staffId = filter?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid() ?: "admin-01"
         val currentAdminName = sessionStorage?.getSupabaseFullName()?.ifBlank { null }
             ?: authRepository?.currentStaff?.value?.name?.ifBlank { "Admin" }
             ?: "Admin"
@@ -272,9 +269,7 @@ class AdminHomeViewModel(
     fun onToggleAvailableAsBarber() {
         val next = !_uiState.value.stationSettings.availableAsBarber
         val filter = staffFilterFlow.value
-        val staffId = filter?.first?.ifBlank { sessionStorage?.getSupabaseUid() ?: "admin-01" }
-            ?: sessionStorage?.getSupabaseUid()
-            ?: "admin-01"
+        val staffId = filter?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid() ?: "admin-01"
         val currentAdminName = sessionStorage?.getSupabaseFullName()?.ifBlank { null }
             ?: authRepository?.currentStaff?.value?.name?.ifBlank { "Admin" }
             ?: "Admin"
