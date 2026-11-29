@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import com.business.haircut.warjenbarbershop.core.designsystem.SettingsTopBar
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
 import com.business.haircut.warjenbarbershop.domain.model.UserDirectoryEntry
+import com.business.haircut.warjenbarbershop.domain.model.UserRole
 
 @Composable
 fun RoleManagementScreen(
@@ -46,9 +47,34 @@ fun RoleManagementScreen(
     modifier: Modifier = Modifier
 ) {
     var pendingDelete by remember { mutableStateOf<UserDirectoryEntry?>(null) }
+    var pendingDemote by remember { mutableStateOf<UserDirectoryEntry?>(null) }
 
     LaunchedEffect(Unit) {
         onLoadDirectory()
+    }
+
+    pendingDemote?.let { target ->
+        val isCoAdmin = target.role == UserRole.CO_ADMIN
+        AlertDialog(
+            onDismissRequest = { pendingDemote = null },
+            containerColor = WarJenColors.SurfaceSlate,
+            title = { Text(if (isCoAdmin) "Revoke Co-Admin?" else "Move to Customer?", color = WarJenColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Change ${target.fullName.ifBlank { target.email }} back to Customer access? Their staff access will be removed.",
+                    color = WarJenColors.TextSecondary,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onDemoteToCustomer(target); pendingDemote = null }) {
+                    Text(if (isCoAdmin) "Revoke" else "Confirm", color = WarJenColors.ErrorBorder, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDemote = null }) { Text("Cancel", color = WarJenColors.TextSecondary) }
+            }
+        )
     }
 
     pendingDelete?.let { target ->
@@ -131,7 +157,7 @@ fun RoleManagementScreen(
                                     isCoAdminQuotaFull = uiState.isCoAdminQuotaFull,
                                     onPromoteToBarber = { onPromoteToBarber(entry) },
                                     onPromoteToCoAdmin = { onPromoteToCoAdmin(entry) },
-                                    onDemoteToCustomer = { onDemoteToCustomer(entry) },
+                                    onDemoteToCustomer = { pendingDemote = entry },
                                     onDeleteUser = { pendingDelete = entry }
                                 )
                             }
@@ -146,7 +172,7 @@ fun RoleManagementScreen(
                         isCoAdminQuotaFull = uiState.isCoAdminQuotaFull,
                         onPromoteToBarber = { onPromoteToBarber(entry) },
                         onPromoteToCoAdmin = { onPromoteToCoAdmin(entry) },
-                        onDemoteToCustomer = { onDemoteToCustomer(entry) },
+                        onDemoteToCustomer = { pendingDemote = entry },
                         onDeleteUser = { pendingDelete = entry }
                     )
                 }

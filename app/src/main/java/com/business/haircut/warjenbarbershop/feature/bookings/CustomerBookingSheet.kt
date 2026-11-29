@@ -60,6 +60,7 @@ fun CustomerBookingFlowSheet(
         mutableStateOf(barbers.firstOrNull { it.equals(initialBarber, ignoreCase = true) } ?: barbers.first())
     }
     var selectedSlot by remember { mutableStateOf("Now (Walk-In)") }
+    var isSlotAvailable by remember { mutableStateOf(true) }
 
     WarJenModalSheet(onDismissRequest = onDismiss) {
         Text("Book Appointment • Step $step of 4", color = WarJenColors.AntiqueBrass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -80,7 +81,11 @@ fun CustomerBookingFlowSheet(
             2 -> barbers.forEach { barber ->
                 BookingOptionRow(barber, barber == selectedBarber) { selectedBarber = barber }
             }
-            3 -> BookingScheduleStep(takenTimes = takenTimes, onSlotChanged = { selectedSlot = it })
+            3 -> BookingScheduleStep(
+                takenTimes = takenTimes,
+                onSlotChanged = { selectedSlot = it },
+                onSlotAvailabilityChanged = { isSlotAvailable = it }
+            )
             else -> Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -111,20 +116,21 @@ fun CustomerBookingFlowSheet(
                     Text("Back", color = WarJenColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
+            val canContinue = step != 3 || isSlotAvailable
             Box(
                 modifier = Modifier
                     .weight(if (step > 1) 0.65f else 1f)
                     .height(46.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(WarJenColors.AntiqueBrass)
-                    .clickable {
+                    .background(if (canContinue) WarJenColors.AntiqueBrass else WarJenColors.BorderSubtle)
+                    .clickable(enabled = canContinue) {
                         if (step < 4) step++ else onAuthorizePayment(selectedService, selectedBarber, selectedSlot)
                     },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = if (step < 4) "Continue" else "Confirm Booking — Pay at Shop",
-                    color = WarJenColors.Obsidian,
+                    color = if (canContinue) WarJenColors.Obsidian else WarJenColors.TextMuted,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )

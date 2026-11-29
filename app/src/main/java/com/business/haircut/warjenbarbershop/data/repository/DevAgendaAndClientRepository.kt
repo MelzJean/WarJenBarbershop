@@ -35,7 +35,7 @@ class DevAgendaRepository(
                 val end = obj.optString("end_time", "").takeIf { it.isNotBlank() && it != start } ?: fallbackDate
                 Appointment(
                     id = obj.optString("id"),
-                    barberId = obj.optString("barber_id", "barber-01"),
+                    barberId = obj.optString("barber_id", ""),
                     clientId = obj.optString("client_id", ""),
                     clientName = obj.optString("client_name", "Customer"),
                     serviceTitle = obj.optString("service_title", "Barber Cut"),
@@ -63,7 +63,7 @@ class DevAgendaRepository(
         val nowMillis = System.currentTimeMillis()
         val newAppt = Appointment(
             id = "appt-$nowMillis",
-            barberId = barberId.ifBlank { "barber-01" },
+            barberId = barberId.trim(),
             clientId = clientId.trim().ifBlank { "c-$nowMillis" },
             clientName = clientName,
             serviceTitle = serviceTitle,

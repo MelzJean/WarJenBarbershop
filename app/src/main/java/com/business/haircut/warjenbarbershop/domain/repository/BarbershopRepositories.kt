@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface AgendaRepository {
     val appointments: StateFlow<List<Appointment>>
-    suspend fun addWalkIn(clientName: String, serviceTitle: String, priceAmount: Double, startTime: String, scheduledDate: String = "", barberId: String = "barber-01", clientId: String = ""): Result<String>
+    suspend fun addWalkIn(clientName: String, serviceTitle: String, priceAmount: Double, startTime: String, scheduledDate: String = "", barberId: String = "", clientId: String = ""): Result<String>
     suspend fun refreshAppointments()
     suspend fun startHaircut(appointmentId: String): Result<Unit>
     suspend fun rescheduleAppointment(appointmentId: String, newStartTime: String): Result<Unit>

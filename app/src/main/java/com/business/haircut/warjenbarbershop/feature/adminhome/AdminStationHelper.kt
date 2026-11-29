@@ -16,17 +16,26 @@ internal class AdminStationHelper(
     private val uiState: MutableStateFlow<AdminHomeUiState>,
     private val staffFilterProvider: () -> Pair<String, String>?
 ) {
+    private fun activeStaffId(): String =
+        staffFilterProvider()?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid().orEmpty()
+
     suspend fun toggleAutoNoShows() {
+        val staffId = activeStaffId()
+        if (staffId.isBlank()) {
+            uiState.update { it.copy(statusMessage = "Could not verify staff account. Please try again.") }
+            return
+        }
         val next = !uiState.value.stationSettings.autoMarkNoShows
-        (adminSettingsRepository?.updateAutoNoShow("barber-01", next) ?: Result.success(Unit))
+        (adminSettingsRepository?.updateAutoNoShow(staffId, next) ?: Result.success(Unit))
             .onSuccess { uiState.update { it.copy(stationSettings = it.stationSettings.copy(autoMarkNoShows = next)) } }
             .onFailure { uiState.update { it.copy(statusMessage = "Could not update auto-no-show setting.") } }
     }
 
     suspend fun toggleDailyStatement() {
+        val staffId = activeStaffId()
         val next = !uiState.value.stationSettings.dailyClosingStatement
         uiState.update { it.copy(stationSettings = it.stationSettings.copy(dailyClosingStatement = next)) }
-        adminSettingsRepository?.toggleDailyReport("barber-01", next)
+        if (staffId.isNotBlank()) adminSettingsRepository?.toggleDailyReport(staffId, next)
     }
 
     suspend fun toggleBiometricUnlock() {
@@ -36,7 +45,12 @@ internal class AdminStationHelper(
     }
 
     suspend fun saveBuffer(mins: Int) {
-        (adminSettingsRepository?.updateSanitizeBuffer("barber-01", mins) ?: Result.success(Unit))
+        val staffId = activeStaffId()
+        if (staffId.isBlank()) {
+            uiState.update { it.copy(stationSettings = it.stationSettings.copy(showBufferSheet = false), statusMessage = "Could not verify staff account.") }
+            return
+        }
+        (adminSettingsRepository?.updateSanitizeBuffer(staffId, mins) ?: Result.success(Unit))
             .onSuccess {
                 uiState.update {
                     it.copy(
@@ -61,7 +75,11 @@ internal class AdminStationHelper(
 
     suspend fun toggleClockInOut() {
         val filter = staffFilterProvider()
-        val staffId = filter?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid() ?: "admin-01"
+        val staffId = activeStaffId()
+        if (staffId.isBlank()) {
+            uiState.update { it.copy(statusMessage = "Could not verify staff account. Please try again.") }
+            return
+        }
         val currentAdminName = sessionStorage?.getSupabaseFullName()?.ifBlank { null } ?: "Admin"
         val staffName = filter?.second?.ifBlank { currentAdminName } ?: currentAdminName
         val roleLabel = if (filter != null || uiState.value.stationSettings.availableAsBarber) "Barber" else "Manager"
@@ -79,7 +97,11 @@ internal class AdminStationHelper(
     suspend fun toggleAvailableAsBarber() {
         val next = !uiState.value.stationSettings.availableAsBarber
         val filter = staffFilterProvider()
-        val staffId = filter?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid() ?: "admin-01"
+        val staffId = activeStaffId()
+        if (staffId.isBlank()) {
+            uiState.update { it.copy(statusMessage = "Could not verify staff account. Please try again.") }
+            return
+        }
         val currentAdminName = sessionStorage?.getSupabaseFullName()?.ifBlank { null } ?: "Admin"
         val staffName = filter?.second?.ifBlank { currentAdminName } ?: currentAdminName
         (shopRepository?.setStaffBarberMode(staffId, staffName, next) ?: Result.success(Unit))

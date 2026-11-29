@@ -37,9 +37,7 @@ class ShopViewModel(
                 staffUsers.mapIndexed { idx, user ->
                     val displayName = user.fullName.ifBlank { user.email.substringBefore("@") }
                     val log = logs.firstOrNull {
-                        it.staffId == user.id ||
-                            it.staffName.equals(displayName, ignoreCase = true) ||
-                            (user.role == UserRole.ADMIN && it.staffId == "admin-01")
+                        it.staffId == user.id || it.staffName.equals(displayName, ignoreCase = true)
                     }
                     val chairNum = (user.assignedChair ?: (idx + 1)).toString().padStart(2, '0')
                     val detail = when {
@@ -51,11 +49,7 @@ class ShopViewModel(
                         else -> "Not clocked in yet"
                     }
                     val ratings = appts.filter {
-                        it.ratingStars != null && (
-                            it.barberId == user.id ||
-                                it.barberId.equals(displayName, ignoreCase = true) ||
-                                (user.role == UserRole.ADMIN && it.barberId == "barber-01")
-                            )
+                        it.ratingStars != null && (it.barberId == user.id || it.barberId.equals(displayName, ignoreCase = true))
                     }.mapNotNull { it.ratingStars }
                     ChairRosterItem(
                         number = chairNum,

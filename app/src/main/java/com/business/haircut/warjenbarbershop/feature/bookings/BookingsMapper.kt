@@ -9,13 +9,11 @@ import java.util.Locale
 
 internal fun resolveBookingBarberName(barberId: String, directory: List<UserDirectoryEntry>): String {
     val matched = directory.firstOrNull {
-        it.id == barberId ||
-            it.fullName.equals(barberId, ignoreCase = true) ||
-            (it.role == UserRole.ADMIN && barberId == "barber-01")
+        it.id == barberId || it.fullName.equals(barberId, ignoreCase = true)
     }
     return when {
         matched != null -> matched.fullName.ifBlank { matched.email.substringBefore("@") }
-        barberId.isNotBlank() && barberId != "barber-01" -> barberId
+        barberId.isNotBlank() -> barberId
         else -> "WarJen Barber"
     }
 }

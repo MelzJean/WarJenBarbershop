@@ -26,9 +26,11 @@ class SupabaseAuthClient(
         val existingUid = sessionStorage.getSupabaseUid()
         val existingToken = sessionStorage.getSupabaseAccessToken()
         val existingRefresh = sessionStorage.getSupabaseRefreshToken()
-        if (!existingUid.isNullOrBlank() && !existingToken.isNullOrBlank() && !existingRefresh.isNullOrBlank()) {
+        if (!existingUid.isNullOrBlank() && !existingRefresh.isNullOrBlank()) {
             val refreshed = refreshSession(fullName)
-            if (refreshed.isSuccess) return refreshed
+            if (refreshed.isSuccess || !isTerminalAuthFailure(refreshed.exceptionOrNull())) {
+                return refreshed
+            }
         } else if (!existingUid.isNullOrBlank() || !existingToken.isNullOrBlank() || !existingRefresh.isNullOrBlank()) {
             sessionStorage.clear()
         }
@@ -47,10 +49,18 @@ class SupabaseAuthClient(
         val payload = JSONObject().put("refresh_token", refreshToken).toString()
         val result = httpClient.request("$authBase/token?grant_type=refresh_token", "POST", payload, null, authHeaders())
         val parsed = parseAndPersist(result, overrideName ?: sessionStorage.getSupabaseFullName().orEmpty())
-        if (parsed.isFailure) {
+        if (parsed.isFailure && isTerminalAuthFailure(parsed.exceptionOrNull())) {
             sessionStorage.clear()
         }
         return parsed
+    }
+
+    private fun isTerminalAuthFailure(error: Throwable?): Boolean {
+        val msg = error?.message.orEmpty()
+        return msg.startsWith("HTTP 400") ||
+            msg.startsWith("HTTP 401") ||
+            msg.startsWith("HTTP 403") ||
+            msg.contains("Missing refresh token")
     }
 
     private suspend fun parseAndPersist(response: Result<String>, fullName: String): Result<String> = response.mapCatching { body ->

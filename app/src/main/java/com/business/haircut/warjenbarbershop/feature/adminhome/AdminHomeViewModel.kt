@@ -60,8 +60,8 @@ class AdminHomeViewModel(
             @Suppress("UNCHECKED_CAST") val staffFilter = packed[3] as Pair<String, String>?
 
             val scopedAppts = filterAppointmentsForStaff(appts, staffFilter)
-            val activeStaffId = staffFilter?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid() ?: "admin-01"
-            val clockedIn = clockLogs.firstOrNull { it.staffId == activeStaffId }?.isClockedIn ?: false
+            val activeStaffId = staffFilter?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid().orEmpty()
+            val clockedIn = activeStaffId.isNotBlank() && (clockLogs.firstOrNull { it.staffId == activeStaffId }?.isClockedIn == true)
             val today = todayDateLabel()
             val counts = scopedAppts.filter { it.status != AppointmentStatus.CANCELLED }.groupingBy { it.endTime.ifBlank { today } }.eachCount()
             _uiState.update { state ->
@@ -144,12 +144,15 @@ class AdminHomeViewModel(
     fun onDismissCheckout() = _uiState.update { it.copy(checkoutSlot = null) }
     fun onConfirmPayment(slotId: String, tipAmount: Double, method: String) = viewModelScope.launch {
         val target = _uiState.value.slots.filterIsInstance<TimelineSlot.InChair>().firstOrNull { it.id == slotId } ?: return@launch
-        val clientKey = agendaRepository.appointments.value.firstOrNull { it.id == slotId }?.clientId?.ifBlank { target.clientName } ?: target.clientName
-        val barberId = staffFilterFlow.value?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid() ?: "barber-01"
+        val appt = agendaRepository.appointments.value.firstOrNull { it.id == slotId }
+        val clientKey = appt?.clientId?.ifBlank { target.clientName } ?: target.clientName
+        val barberId = staffFilterFlow.value?.first?.ifBlank { null }
+            ?: appt?.barberId?.ifBlank { null }
+            ?: sessionStorage?.getSupabaseUid().orEmpty()
         val doneTime = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
         agendaRepository.markPaid(slotId).onSuccess {
             shopRepository?.leaveWalkInQueue(clientKey)
-            financeRepository.logTransaction(barberId, target.priceAmount, tipAmount, PaymentMethod.CASH)
+            if (barberId.isNotBlank()) financeRepository.logTransaction(barberId, target.priceAmount, tipAmount, PaymentMethod.CASH)
             adminNotifier?.notify("Haircut Completed", "${target.clientName} • ₱${String.format(Locale.US, "%.2f", target.priceAmount + tipAmount)} ($method)")
             _uiState.update { it.copy(checkoutSlot = null, statusMessage = "Completed at $doneTime ($method) for ${target.clientName}.") }
         }.onFailure { _uiState.update { it.copy(checkoutSlot = null, statusMessage = "Could not complete checkout. Please try again.") } }
@@ -184,7 +187,7 @@ class AdminHomeViewModel(
         if (isUserInitiated) _uiState.update { it.copy(isRefreshing = false) }
     }
     fun onConfirmWalkIn(name: String, serviceSummary: String, time: String) = viewModelScope.launch {
-        val activeBarberId = staffFilterFlow.value?.first?.ifBlank { "barber-01" } ?: "barber-01"
+        val activeBarberId = staffFilterFlow.value?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid().orEmpty()
         val resolvedCut = serviceSummary.trim().ifBlank { "Barber Cut" }
         agendaRepository.addWalkIn(name, resolvedCut, 80.0, time, barberId = activeBarberId).onSuccess {
             val alreadyInClients = clientRepository?.clients?.value?.any { it.name.equals(name.trim(), ignoreCase = true) } ?: true

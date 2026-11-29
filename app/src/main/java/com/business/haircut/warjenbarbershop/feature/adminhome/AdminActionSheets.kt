@@ -117,7 +117,7 @@ internal fun QuickWalkInSheet(
                 .height(48.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(WarJenColors.AntiqueBrass)
-                .clickable { onConfirmClient(clientName.ifBlank { "Walk-In Guest" }, selectedCutStyle, timeSlot) },
+                .clickable { onConfirmClient(clientName.ifBlank { "Walk-In Customer" }, selectedCutStyle, timeSlot) },
             contentAlignment = Alignment.Center
         ) {
             Text("Confirm Client", color = WarJenColors.Obsidian, fontSize = 14.sp, fontWeight = FontWeight.Bold)

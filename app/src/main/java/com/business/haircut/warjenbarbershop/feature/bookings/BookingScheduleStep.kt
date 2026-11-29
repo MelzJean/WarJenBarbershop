@@ -48,7 +48,8 @@ import java.util.Locale
 @Composable
 internal fun BookingScheduleStep(
     takenTimes: List<String>,
-    onSlotChanged: (String) -> Unit
+    onSlotChanged: (String) -> Unit,
+    onSlotAvailabilityChanged: (Boolean) -> Unit = {}
 ) {
     var isNow by remember { mutableStateOf(true) }
     var selectedDateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -70,9 +71,11 @@ internal fun BookingScheduleStep(
     val isSlotTaken = remember(takenTimes, selectedTime) {
         takenTimes.any { it.contains(selectedTime, ignoreCase = true) }
     }
+    val isConflict = !isNow && isSlotTaken
 
-    LaunchedEffect(isNow, formattedDate, selectedTime) {
+    LaunchedEffect(isNow, formattedDate, selectedTime, isConflict) {
         onSlotChanged(if (isNow) "Now (Walk-In)" else "$formattedDate • $selectedTime")
+        onSlotAvailabilityChanged(!isConflict)
     }
 
     if (showDatePicker) {
@@ -166,9 +169,9 @@ internal fun BookingScheduleStep(
             Spacer(modifier = Modifier.height(4.dp))
             PickerRow(label = "Date: $formattedDate", actionLabel = "Pick Date") { showDatePicker = true }
             PickerRow(label = "Time: $selectedTime", actionLabel = "Pick Time") { showTimePicker = true }
-            if (isSlotTaken) {
+            if (isConflict) {
                 Text(
-                    text = "Note: $selectedTime already has a booking.",
+                    text = "$selectedTime is already booked. Please choose another time.",
                     color = WarJenColors.ErrorText,
                     fontSize = 11.sp
                 )

@@ -29,7 +29,7 @@ internal fun buildOnlineShopBarbers(
         .mapNotNull { user ->
             val displayName = user.fullName.ifBlank { user.email.substringBefore("@") }
             val matchingLog = clockLogs.firstOrNull {
-                it.staffId == user.id || it.staffName.equals(displayName, ignoreCase = true) || (user.role == UserRole.ADMIN && it.staffId == "admin-01")
+                it.staffId == user.id || it.staffName.equals(displayName, ignoreCase = true)
             }
             val isOnline = matchingLog?.isClockedIn == true
             val isManagerOnly = (user.role == UserRole.ADMIN || user.role == UserRole.CO_ADMIN) &&
@@ -44,7 +44,7 @@ internal fun buildOnlineShopBarbers(
                 UserRole.CUSTOMER -> ""
             }
             val ratings = appts.filter {
-                it.ratingStars != null && (it.barberId == user.id || (user.role == UserRole.ADMIN && it.barberId == "barber-01"))
+                it.ratingStars != null && (it.barberId == user.id || it.barberId.equals(displayName, ignoreCase = true))
             }.mapNotNull { it.ratingStars }
             val ratingText = if (ratings.isEmpty()) "New" else "★ ${String.format(Locale.US, "%.1f", ratings.average())} (${ratings.size})"
             BarberShowcaseItem(user.id, initials, displayName, roleLabel, ratingText, "Online", isFeatured = user.role == UserRole.ADMIN)
