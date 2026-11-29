@@ -128,11 +128,13 @@ internal fun CustomerAppFlow(
     }
 
     val availableBarbers = customerState.barbers
-        .map { it.name }
+        .map { it.name.trim() }
+        .filter { it.isNotBlank() }
         .ifEmpty {
             roleState.users
                 .filter { it.role == UserRole.BARBER }
-                .map { it.fullName.ifBlank { it.email } }
+                .map { it.fullName.ifBlank { it.email }.trim() }
+                .filter { it.isNotBlank() }
         }
 
     CustomerFlowSheets(

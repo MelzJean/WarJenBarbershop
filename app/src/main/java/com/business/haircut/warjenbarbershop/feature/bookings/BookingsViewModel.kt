@@ -55,21 +55,37 @@ class BookingsViewModel(
     fun onSegmentSelected(segment: BookingSegment) = _uiState.update { it.copy(selectedSegment = segment, statusMessage = null) }
 
     fun openBookingFlow(initialService: String = "", initialBarber: String = "") {
-        val taken = agendaRepository.appointments.value
-            .filter { it.status == AppointmentStatus.CONFIRMED || it.status == AppointmentStatus.IN_CHAIR }
-            .map { it.startTime }
-        _uiState.update { it.copy(bookingDraft = BookingDraft(initialService, initialBarber, taken), statusMessage = null) }
+        val directory = userRoleRepository?.directory?.value.orEmpty()
+        val takenByBarber = buildTakenTimesByBarber(agendaRepository.appointments.value, directory)
+        _uiState.update {
+            it.copy(
+                bookingDraft = BookingDraft(
+                    initialService = initialService,
+                    initialBarber = initialBarber,
+                    takenTimesByBarber = takenByBarber
+                ),
+                statusMessage = null
+            )
+        }
     }
 
     fun dismissBookingFlow() = _uiState.update { it.copy(bookingDraft = null) }
 
     fun authorizeBookingPayment(service: String, barber: String, slot: String, barberId: String = "") {
+        val resolvedBarberId = barberId.trim().ifBlank {
+            resolveBookingBarberId(barber, userRoleRepository?.directory?.value.orEmpty())
+        }
+        if (resolvedBarberId.isBlank()) {
+            _uiState.update {
+                it.copy(bookingDraft = null, statusMessage = "No barber is available right now. Please try again later.")
+            }
+            return
+        }
         val initials = barber.split(" ").mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("")
         val parsedPrice = service.substringAfter("₱", "").ifBlank { service.substringAfter("$", "0.00") }.toDoubleOrNull() ?: 0.0
         val isNow = slot.startsWith("Now", ignoreCase = true)
         val shortTime = if (isNow) "Now" else slot.substringAfter("•", slot).trim()
         val scheduledDate = if (isNow) "" else slot.substringBefore("•", "").trim()
-        val resolvedBarberId = barberId.trim().ifBlank { resolveBookingBarberId(barber, userRoleRepository?.directory?.value.orEmpty()) }
         val updated = UpcomingBooking(
             id = "appt-${System.currentTimeMillis()}", countdownLabel = "CONFIRMED", dateTimeText = slot, serviceSummary = service,
             barberInitials = initials.ifBlank { "WJ" }, barberName = barber, barberRole = "Barber",

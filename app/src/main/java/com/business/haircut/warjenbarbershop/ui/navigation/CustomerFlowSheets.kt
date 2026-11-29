@@ -58,6 +58,7 @@ internal fun CustomerFlowSheets(
             initialService = draft.initialService,
             initialBarber = draft.initialBarber,
             takenTimes = draft.takenTimes,
+            takenTimesByBarber = draft.takenTimesByBarber,
             availableBarbers = availableBarbers,
             availableServices = customerState.services.map { "${it.name} • ${it.priceText}" },
             onAuthorizePayment = { service, barber, slot ->

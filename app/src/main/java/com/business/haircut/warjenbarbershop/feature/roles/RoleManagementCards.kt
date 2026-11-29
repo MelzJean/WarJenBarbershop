@@ -145,7 +145,7 @@ internal fun UserRoleCard(
                         ActionPill("Delete", WarJenColors.ErrorBorder, onClick = onDeleteUser, modifier = Modifier.weight(0.55f))
                     }
                     UserRole.CUSTOMER -> {
-                        ActionPill("Barber", WarJenColors.AntiqueBrass, onClick = onPromoteToBarber, modifier = Modifier.weight(1f))
+                        ActionPill("Make Barber", WarJenColors.AntiqueBrass, onClick = onPromoteToBarber, modifier = Modifier.weight(1f))
                         val coLabel = if (isCoAdminQuotaFull) "Co-Admin Full" else "Co-Admin"
                         val coColor = if (isCoAdminQuotaFull) WarJenColors.TextMuted else WarJenColors.AntiqueBrass
                         ActionPill(coLabel, coColor, enabled = !isCoAdminQuotaFull, onClick = onPromoteToCoAdmin, modifier = Modifier.weight(1f))

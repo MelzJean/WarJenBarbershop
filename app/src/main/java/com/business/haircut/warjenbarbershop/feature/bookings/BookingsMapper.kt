@@ -20,13 +20,39 @@ internal fun resolveBookingBarberName(barberId: String, directory: List<UserDire
 
 internal fun resolveBookingBarberId(barberName: String, directory: List<UserDirectoryEntry>): String {
     val trimmed = barberName.trim()
+    if (trimmed.isBlank()) return ""
     val staff = directory.filter { it.role != UserRole.CUSTOMER }
     return staff.firstOrNull {
-        it.id == trimmed || it.fullName.equals(trimmed, ignoreCase = true) || it.email.equals(trimmed, ignoreCase = true)
-    }?.id
-        ?: staff.firstOrNull { it.role == UserRole.BARBER }?.id
-        ?: staff.firstOrNull()?.id
-        ?: trimmed
+        it.id == trimmed ||
+            it.fullName.equals(trimmed, ignoreCase = true) ||
+            it.email.equals(trimmed, ignoreCase = true) ||
+            it.email.substringBefore("@").equals(trimmed, ignoreCase = true)
+    }?.id.orEmpty()
+}
+
+internal fun buildTakenTimesByBarber(
+    appointments: List<Appointment>,
+    directory: List<UserDirectoryEntry>
+): Map<String, List<String>> {
+    val grouped = mutableMapOf<String, MutableList<String>>()
+    appointments
+        .filter { it.status == AppointmentStatus.CONFIRMED || it.status == AppointmentStatus.IN_CHAIR }
+        .forEach { appt ->
+            val matched = directory.firstOrNull {
+                it.id == appt.barberId ||
+                    it.fullName.equals(appt.barberId, ignoreCase = true) ||
+                    it.email.equals(appt.barberId, ignoreCase = true)
+            }
+            val keys = buildSet {
+                add(appt.barberId.trim().lowercase())
+                add(resolveBookingBarberName(appt.barberId, directory).trim().lowercase())
+                matched?.fullName?.trim()?.lowercase()?.let(::add)
+                matched?.email?.trim()?.lowercase()?.let(::add)
+                matched?.email?.substringBefore("@")?.trim()?.lowercase()?.let(::add)
+            }.filter { it.isNotBlank() }
+            keys.forEach { key -> grouped.getOrPut(key) { mutableListOf() }.add(appt.startTime) }
+        }
+    return grouped.mapValues { (_, times) -> times.distinct() }
 }
 
 internal fun mapUpcomingBookingItem(
