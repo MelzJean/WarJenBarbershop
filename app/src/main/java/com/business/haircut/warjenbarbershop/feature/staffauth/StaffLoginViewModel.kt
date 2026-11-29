@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.data.remote.SupabaseAuthClient
-import com.business.haircut.warjenbarbershop.domain.repository.AuthRepository
 import com.business.haircut.warjenbarbershop.domain.repository.UserRoleRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +15,6 @@ import kotlinx.coroutines.launch
  * ViewModel managing First & Last Name entry with silent anonymous Supabase auth and UID role resolution.
  */
 class StaffLoginViewModel(
-    private val authRepository: AuthRepository,
     private val userRoleRepository: UserRoleRepository,
     private val sessionStorage: SessionStorage? = null,
     private val supabaseAuthClient: SupabaseAuthClient? = null,
@@ -39,14 +37,13 @@ class StaffLoginViewModel(
             val token = sessionStorage?.getSupabaseAccessToken()
             if (uid.isNullOrBlank() || token.isNullOrBlank() || supabaseAuthClient == null) {
                 sessionStorage?.clear()
-                authRepository.signOut()
                 userRoleRepository.clearRole()
                 _uiState.update { it.copy(isRestoringSession = false) }
                 return@launch
             }
             val refreshed = supabaseAuthClient.refreshSession()
             if (refreshed.isFailure) {
-                authRepository.signOut()
+                sessionStorage?.clear()
                 userRoleRepository.clearRole()
                 _uiState.update {
                     it.copy(
@@ -62,7 +59,7 @@ class StaffLoginViewModel(
             val fullName = sessionStorage.getSupabaseFullName().orEmpty()
             val roleResult = userRoleRepository.refreshRoleForUid(verifiedUid, fullName)
             if (roleResult.isFailure) {
-                authRepository.signOut()
+                sessionStorage?.clear()
                 userRoleRepository.clearRole()
                 _uiState.update {
                     it.copy(
@@ -99,7 +96,7 @@ class StaffLoginViewModel(
             val sessionResult = authClient.ensureAnonymousSession(fullName)
             val uid = sessionResult.getOrNull()
             if (uid.isNullOrBlank()) {
-                authRepository.signOut()
+                sessionStorage?.clear()
                 userRoleRepository.clearRole()
                 _uiState.update {
                     it.copy(
@@ -112,7 +109,7 @@ class StaffLoginViewModel(
             }
             val roleResult = userRoleRepository.refreshRoleForUid(uid, fullName)
             if (roleResult.isFailure) {
-                authRepository.signOut()
+                sessionStorage?.clear()
                 userRoleRepository.clearRole()
                 _uiState.update {
                     it.copy(
@@ -134,7 +131,7 @@ class StaffLoginViewModel(
 
     fun onSignOut() {
         viewModelScope.launch {
-            authRepository.signOut()
+            sessionStorage?.clear()
             userRoleRepository.clearRole()
             onClearSessionCaches()
             _uiState.update { it.copy(isSignedIn = false, setupId = "", statusMessage = null) }

@@ -12,7 +12,6 @@ import com.business.haircut.warjenbarbershop.domain.model.formatTo12Hour
 import com.business.haircut.warjenbarbershop.domain.model.QueueWaitingEntry
 import com.business.haircut.warjenbarbershop.domain.repository.AdminSettingsRepository
 import com.business.haircut.warjenbarbershop.domain.repository.AgendaRepository
-import com.business.haircut.warjenbarbershop.domain.repository.AuthRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ClientRepository
 import com.business.haircut.warjenbarbershop.domain.repository.FinanceRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ShopRepository
@@ -34,7 +33,6 @@ class AdminHomeViewModel(
     private val adminSettingsRepository: AdminSettingsRepository? = null,
     private val adminNotifier: AdminNotifier? = null,
     private val clientRepository: ClientRepository? = null,
-    private val authRepository: AuthRepository? = null,
     private val sessionStorage: SessionStorage? = null
 ) : ViewModel() {
 
@@ -249,9 +247,7 @@ class AdminHomeViewModel(
     fun onToggleClockInOut() {
         val filter = staffFilterFlow.value
         val staffId = filter?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid() ?: "admin-01"
-        val currentAdminName = sessionStorage?.getSupabaseFullName()?.ifBlank { null }
-            ?: authRepository?.currentStaff?.value?.name?.ifBlank { "Admin" }
-            ?: "Admin"
+        val currentAdminName = sessionStorage?.getSupabaseFullName()?.ifBlank { null } ?: "Admin"
         val staffName = filter?.second?.ifBlank { currentAdminName } ?: currentAdminName
         val roleLabel = if (filter != null || _uiState.value.stationSettings.availableAsBarber) "Barber" else "Manager"
         val now = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
@@ -270,9 +266,7 @@ class AdminHomeViewModel(
         val next = !_uiState.value.stationSettings.availableAsBarber
         val filter = staffFilterFlow.value
         val staffId = filter?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid() ?: "admin-01"
-        val currentAdminName = sessionStorage?.getSupabaseFullName()?.ifBlank { null }
-            ?: authRepository?.currentStaff?.value?.name?.ifBlank { "Admin" }
-            ?: "Admin"
+        val currentAdminName = sessionStorage?.getSupabaseFullName()?.ifBlank { null } ?: "Admin"
         val staffName = filter?.second?.ifBlank { currentAdminName } ?: currentAdminName
         _uiState.update {
             it.copy(

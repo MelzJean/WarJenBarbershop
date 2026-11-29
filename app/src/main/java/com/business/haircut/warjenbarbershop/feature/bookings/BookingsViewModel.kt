@@ -10,7 +10,6 @@ import com.business.haircut.warjenbarbershop.domain.model.UserDirectoryEntry
 import com.business.haircut.warjenbarbershop.domain.model.UserRole
 import com.business.haircut.warjenbarbershop.domain.model.formatTo12Hour
 import com.business.haircut.warjenbarbershop.domain.repository.AgendaRepository
-import com.business.haircut.warjenbarbershop.domain.repository.AuthRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ClientRepository
 import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 import com.business.haircut.warjenbarbershop.domain.repository.FinanceRepository
@@ -30,7 +29,6 @@ class BookingsViewModel(
     private val emailEngineService: EmailEngineService,
     private val adminNotifier: AdminNotifier? = null,
     private val clientRepository: ClientRepository? = null,
-    private val authRepository: AuthRepository? = null,
     private val userRoleRepository: UserRoleRepository? = null,
     private val sessionStorage: SessionStorage? = null
 ) : ViewModel() {
@@ -143,9 +141,7 @@ class BookingsViewModel(
         )
         val cleanTitle = service.substringBefore("•").trim()
         val priceText = "₱" + service.substringAfter("₱", "80.00").trim()
-        val customerName = sessionStorage?.getSupabaseFullName()?.ifBlank { null }
-            ?: authRepository?.currentStaff?.value?.name?.ifBlank { "Customer" }
-            ?: "Customer"
+        val customerName = sessionStorage?.getSupabaseFullName()?.ifBlank { null } ?: "Customer"
         val customerUid = sessionStorage?.getSupabaseUid().orEmpty()
         viewModelScope.launch {
             val saveResult = agendaRepository.addWalkIn(customerName, cleanTitle, parsedPrice, shortTime, scheduledDate, resolvedBarberId, customerUid)

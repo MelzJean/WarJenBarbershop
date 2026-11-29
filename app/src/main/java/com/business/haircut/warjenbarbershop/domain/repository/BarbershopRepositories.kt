@@ -11,21 +11,9 @@ import com.business.haircut.warjenbarbershop.domain.model.PaymentMethod
 import com.business.haircut.warjenbarbershop.domain.model.QueueWaitingEntry
 import com.business.haircut.warjenbarbershop.domain.model.ShopService
 import com.business.haircut.warjenbarbershop.domain.model.StaffClockLog
-import com.business.haircut.warjenbarbershop.domain.model.StaffUser
 import com.business.haircut.warjenbarbershop.domain.model.UserDirectoryEntry
 import com.business.haircut.warjenbarbershop.domain.model.UserRole
 import kotlinx.coroutines.flow.StateFlow
-
-interface AuthRepository {
-    val currentStaff: StateFlow<StaffUser?>
-    suspend fun signIn(identifier: String, pinOrPassword: String, isDevMode: Boolean): Result<StaffUser>
-    suspend fun signUp(name: String, email: String, password: String): Result<StaffUser>
-    suspend fun signInWithGoogleIdToken(idToken: String): Result<StaffUser>
-    suspend fun sendPasswordResetEmail(email: String): Result<Unit>
-    suspend fun restoreSession(): StaffUser? = null
-    suspend fun signOut()
-    suspend fun deleteAccount(idToken: String): Result<Unit> = Result.success(Unit)
-}
 
 interface AgendaRepository {
     val appointments: StateFlow<List<Appointment>>

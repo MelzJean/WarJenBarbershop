@@ -51,7 +51,6 @@ internal fun CustomerAppFlow(
             container.galleryRepository,
             container.agendaRepository,
             container.userRoleRepository,
-            container.authRepository,
             container.sessionStorage
         )
     }
@@ -62,13 +61,12 @@ internal fun CustomerAppFlow(
             container.emailEngineService,
             container.adminNotifier,
             container.clientRepository,
-            container.authRepository,
             container.userRoleRepository,
             container.sessionStorage
         )
     }
     val profileViewModel = flowViewModel {
-        ProfileViewModel(container.clientRepository, container.settingsRepository, container.authRepository, container.sessionStorage)
+        ProfileViewModel(container.clientRepository, container.settingsRepository, container.sessionStorage)
     }
     val roleManagementViewModel = flowViewModel { RoleManagementViewModel(container.userRoleRepository) }
 

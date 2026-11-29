@@ -172,6 +172,7 @@ drop policy if exists "Allow anon insert appointments" on public.appointments;
 drop policy if exists "Allow anon update appointments" on public.appointments;
 drop policy if exists "Allow anon delete appointments" on public.appointments;
 drop policy if exists "Signed-in users can read appointments" on public.appointments;
+drop policy if exists "Signed-in users can create appointments" on public.appointments;
 drop policy if exists "Signed-in users can insert appointments" on public.appointments;
 drop policy if exists "Signed-in users can update appointments" on public.appointments;
 drop policy if exists "Signed-in users can delete appointments" on public.appointments;

@@ -3,7 +3,6 @@ package com.business.haircut.warjenbarbershop.data.repository
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.data.remote.SqlApiClient
 import com.business.haircut.warjenbarbershop.domain.repository.AdminSettingsRepository
-import com.business.haircut.warjenbarbershop.domain.repository.AuthRepository
 import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 
 /**
@@ -12,7 +11,6 @@ import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineServic
 class AppAdminSettingsRepository(
     private val sqlApiClient: SqlApiClient,
     private val emailEngineService: EmailEngineService,
-    private val authRepository: AuthRepository,
     private val sessionStorage: SessionStorage
 ) : AdminSettingsRepository {
 
@@ -38,6 +36,6 @@ class AppAdminSettingsRepository(
     }
 
     override suspend fun signOutChair(chairId: String) {
-        authRepository.signOut()
+        sessionStorage.clear()
     }
 }

@@ -38,7 +38,6 @@ fun WarJenAppHost() {
 
     val staffLoginViewModel = flowViewModel {
         StaffLoginViewModel(
-            container.authRepository,
             container.userRoleRepository,
             container.sessionStorage,
             container.supabaseAuthClient,

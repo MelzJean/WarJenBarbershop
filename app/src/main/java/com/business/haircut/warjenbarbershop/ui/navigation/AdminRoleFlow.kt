@@ -48,7 +48,6 @@ internal fun AdminRoleFlow(
             container.adminSettingsRepository,
             container.adminNotifier,
             container.clientRepository,
-            container.authRepository,
             container.sessionStorage
         )
     }

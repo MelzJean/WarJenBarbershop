@@ -6,7 +6,6 @@ import com.business.haircut.warjenbarbershop.core.network.JsonHttpClient
 import com.business.haircut.warjenbarbershop.core.platform.AdminNotifier
 import com.business.haircut.warjenbarbershop.core.platform.DeviceStorageHelper
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
-import com.business.haircut.warjenbarbershop.data.remote.FirebaseAuthRepository
 import com.business.haircut.warjenbarbershop.data.remote.RemoteGalleryClient
 import com.business.haircut.warjenbarbershop.data.remote.SqlApiClient
 import com.business.haircut.warjenbarbershop.data.remote.SupabaseAuthClient
@@ -21,7 +20,6 @@ import com.business.haircut.warjenbarbershop.data.repository.DevFinanceRepositor
 import com.business.haircut.warjenbarbershop.data.repository.DevShopRepository
 import com.business.haircut.warjenbarbershop.domain.repository.AdminSettingsRepository
 import com.business.haircut.warjenbarbershop.domain.repository.AgendaRepository
-import com.business.haircut.warjenbarbershop.domain.repository.AuthRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ClientRepository
 import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 import com.business.haircut.warjenbarbershop.domain.repository.FinanceRepository
@@ -40,17 +38,15 @@ class AppContainer(context: Context) {
     private val sqlApiClient = SqlApiClient(httpClient, sessionStorage)
     val supabaseAuthClient = SupabaseAuthClient(httpClient, sessionStorage)
 
-    val authRepository: AuthRepository = FirebaseAuthRepository(httpClient, sessionStorage, sqlApiClient)
     val agendaRepository: AgendaRepository = DevAgendaRepository(sqlApiClient)
     val clientRepository: ClientRepository = DevClientRepository(sqlApiClient)
     val financeRepository: FinanceRepository = DevFinanceRepository(sqlApiClient)
     val shopRepository: ShopRepository = DevShopRepository(sqlApiClient, sessionStorage)
     val emailEngineService: EmailEngineService = DevEmailEngineService()
-    val settingsRepository: SettingsRepository = AppSettingsRepository(sqlApiClient, sessionStorage, deviceStorageHelper, emailEngineService, authRepository)
+    val settingsRepository: SettingsRepository = AppSettingsRepository(sqlApiClient, sessionStorage, deviceStorageHelper, emailEngineService)
     val adminSettingsRepository: AdminSettingsRepository = AppAdminSettingsRepository(
         sqlApiClient,
         emailEngineService,
-        authRepository,
         sessionStorage
     )
     val userRoleRepository: UserRoleRepository = AppUserRoleRepository(sqlApiClient, sessionStorage)
