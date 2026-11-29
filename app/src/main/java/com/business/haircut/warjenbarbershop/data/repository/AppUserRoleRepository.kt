@@ -92,6 +92,7 @@ class AppUserRoleRepository(
     }
 
     override fun clearRole() {
+        sessionStorage?.clearCachedRole()
         _currentRole.value = null
     }
 

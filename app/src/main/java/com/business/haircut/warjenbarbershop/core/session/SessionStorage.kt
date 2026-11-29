@@ -95,6 +95,11 @@ class SessionStorage(context: Context) {
         else -> null
     }
 
+    fun clearCachedRole() {
+        prefs.edit().remove(KEY_CACHED_ROLE_TYPE).remove(KEY_CACHED_ROLE_CHAIR)
+            .remove(KEY_CACHED_ROLE_UID).remove(KEY_CACHED_ROLE_NAME).apply()
+    }
+
     fun loadStaff(): StaffUser? {
         if (prefs.getInt(KEY_SESSION_VERSION, 0) != SESSION_VERSION) return null
         val id = prefs.getString(KEY_BARBER_ID, null)?.takeIf { it.isNotBlank() } ?: return null
