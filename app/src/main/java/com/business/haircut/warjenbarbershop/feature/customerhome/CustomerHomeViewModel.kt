@@ -2,6 +2,7 @@ package com.business.haircut.warjenbarbershop.feature.customerhome
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.domain.model.AppointmentStatus
 import com.business.haircut.warjenbarbershop.domain.model.UserRole
 import com.business.haircut.warjenbarbershop.domain.repository.AgendaRepository
@@ -23,7 +24,8 @@ class CustomerHomeViewModel(
     private val galleryRepository: GalleryRepository? = null,
     private val agendaRepository: AgendaRepository? = null,
     private val userRoleRepository: UserRoleRepository? = null,
-    private val authRepository: AuthRepository? = null
+    private val authRepository: AuthRepository? = null,
+    private val sessionStorage: SessionStorage? = null
 ) : ViewModel() {
 
     private val searchFlow = MutableStateFlow("")
@@ -151,7 +153,9 @@ class CustomerHomeViewModel(
     fun onTabSelected(tab: CustomerTab) = _uiState.update { it.copy(selectedTab = tab, statusMessage = null) }
 
     private fun currentCustomerName(): String =
-        authRepository?.currentStaff?.value?.name?.ifBlank { "Walk-In Guest" } ?: "Walk-In Guest"
+        sessionStorage?.getSupabaseFullName()?.ifBlank { null }
+            ?: authRepository?.currentStaff?.value?.name?.ifBlank { "Walk-In Guest" }
+            ?: "Walk-In Guest"
 
     fun onToggleWalkInQueue() {
         val currentlyJoined = _uiState.value.isInWalkInQueue
@@ -211,8 +215,13 @@ class CustomerHomeViewModel(
             agendaRepository?.refreshAppointments()
             galleryRepository?.refreshGallery()
             userRoleRepository?.refreshDirectory()
-            authRepository?.currentStaff?.value?.let { staff ->
-                userRoleRepository?.refreshRoleForEmail(staff.email, staff.name)
+            val supaUid = sessionStorage?.getSupabaseUid()
+            if (!supaUid.isNullOrBlank()) {
+                userRoleRepository?.refreshRoleForUid(supaUid, sessionStorage.getSupabaseFullName().orEmpty())
+            } else {
+                authRepository?.currentStaff?.value?.let { staff ->
+                    userRoleRepository?.refreshRoleForEmail(staff.email, staff.name)
+                }
             }
             _uiState.update { it.copy(isRefreshing = false) }
         }

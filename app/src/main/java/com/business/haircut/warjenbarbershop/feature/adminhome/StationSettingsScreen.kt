@@ -61,7 +61,8 @@ fun StationSettingsScreen(
     canManageRoles: Boolean = true,
     onToggleAvailableAsBarber: () -> Unit = {},
     onOpenRoleManagement: () -> Unit = {},
-    onReplayTour: () -> Unit = {}
+    onReplayTour: () -> Unit = {},
+    setupId: String = ""
 ) {
     if (settings.showBufferSheet) BufferTimeSheet(onSelectBuffer = onSaveBuffer, onDismiss = onDismissBufferSheet)
     if (settings.showPinSheet) ChangeAccessPinSheet(onSavePin = onSavePin, onDismiss = onDismissPinSheet)
@@ -97,7 +98,7 @@ fun StationSettingsScreen(
                     ) {
                         HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet, onOpenNfcSheet)
                         if (canManageRoles) SettingsSectionGroup("TEAM & ROLE ACCESS") { SettingsArrowRow("Role & Staff Access", "Promote barbers or assign Co-Admin", onClick = onOpenRoleManagement) }
-                        SettingsAboutSection(onReplayTour = onReplayTour)
+                        SettingsAboutSection(onReplayTour = onReplayTour, setupId = setupId)
                         statusMessage?.let { Text(it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                         StationSignOutText(onSignOutClick)
                     }
@@ -130,7 +131,7 @@ fun StationSettingsScreen(
                     FinancialLedgerGroup(settings, onToggleDailyStatement, onActionClick)
                     HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet, onOpenNfcSheet)
                     if (canManageRoles) SettingsSectionGroup("TEAM & ROLE ACCESS") { SettingsArrowRow("Role & Staff Access", "Promote barbers or assign Co-Admin", onClick = onOpenRoleManagement) }
-                    SettingsAboutSection(onReplayTour = onReplayTour)
+                    SettingsAboutSection(onReplayTour = onReplayTour, setupId = setupId)
                     statusMessage?.let { Text(it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                     StationSignOutText(onSignOutClick)
                     Spacer(modifier = Modifier.height(16.dp))

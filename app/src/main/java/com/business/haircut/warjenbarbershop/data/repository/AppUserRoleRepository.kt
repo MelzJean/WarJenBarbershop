@@ -26,6 +26,31 @@ class AppUserRoleRepository(
     private val _directory = MutableStateFlow<List<UserDirectoryEntry>>(emptyList())
     override val directory: StateFlow<List<UserDirectoryEntry>> = _directory.asStateFlow()
 
+    override suspend fun refreshRoleForUid(uid: String, fullName: String): Result<Unit> {
+        val cleanUid = uid.trim()
+        if (cleanUid.isBlank()) return Result.failure(IllegalArgumentException("Missing user ID."))
+        val raw = sqlApiClient.fetchUserProfileByUid(cleanUid)
+            ?: return Result.failure(IllegalStateException("Could not check your role."))
+        val entry = raw.takeIf { it.isNotBlank() }?.let { parseEntries(it).firstOrNull() }
+        val resolved = if (entry == null) {
+            val displayName = fullName.trim().ifBlank { "WarJen Member" }
+            val insertRes = sqlApiClient.insertCustomerProfileForUid(cleanUid, displayName)
+            if (insertRes.isFailure) {
+                return Result.failure(insertRes.exceptionOrNull() ?: IllegalStateException("Could not save user profile."))
+            }
+            AppRole.Customer
+        } else {
+            when (entry.role) {
+                UserRole.ADMIN, UserRole.CO_ADMIN -> AppRole.Admin
+                UserRole.BARBER -> AppRole.Barber(entry.assignedChair ?: 1, entry.id, entry.fullName)
+                UserRole.CUSTOMER -> AppRole.Customer
+            }
+        }
+        _currentRole.value = resolved
+        sessionStorage?.saveCachedRole(resolved)
+        return Result.success(Unit)
+    }
+
     override suspend fun refreshRoleForEmail(email: String, fullName: String): Result<Unit> {
         val trimmed = email.trim().lowercase()
         val raw = sqlApiClient.fetchUserProfileByEmail(trimmed)
@@ -55,13 +80,6 @@ class AppUserRoleRepository(
     override suspend fun refreshDirectory() {
         val raw = sqlApiClient.fetchUserDirectory() ?: return
         _directory.value = parseEntries(raw)
-    }
-
-    override suspend fun isFullNameTaken(fullName: String): Boolean {
-        val target = fullName.trim()
-        if (target.isBlank()) return false
-        refreshDirectory()
-        return _directory.value.any { it.fullName.trim().equals(target, ignoreCase = true) }
     }
 
     override suspend fun deleteUser(userId: String): Result<Unit> {

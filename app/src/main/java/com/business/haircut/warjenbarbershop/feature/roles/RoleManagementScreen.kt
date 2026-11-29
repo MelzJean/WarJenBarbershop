@@ -58,7 +58,7 @@ fun RoleManagementScreen(
             title = { Text("Delete User?", color = WarJenColors.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "Remove ${target.fullName.ifBlank { target.email }} from the directory? They will be able to register again with this name on a new phone.",
+                    "Remove ${target.fullName.ifBlank { target.email }} from the directory? This will revoke any barber or admin access for this account.",
                     color = WarJenColors.TextSecondary,
                     fontSize = 13.sp
                 )

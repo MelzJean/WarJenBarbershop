@@ -34,6 +34,7 @@ fun WarJenAppHost() {
             container.authRepository,
             container.userRoleRepository,
             container.sessionStorage,
+            container.supabaseAuthClient,
             container::clearCaches
         )
     }

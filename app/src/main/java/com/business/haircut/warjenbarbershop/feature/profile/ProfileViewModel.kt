@@ -2,6 +2,7 @@ package com.business.haircut.warjenbarbershop.feature.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.domain.repository.AuthRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ClientRepository
 import com.business.haircut.warjenbarbershop.domain.repository.SettingsRepository
@@ -16,13 +17,18 @@ import kotlinx.coroutines.launch
 class ProfileViewModel(
     private val clientRepository: ClientRepository,
     private val settingsRepository: SettingsRepository? = null,
-    private val authRepository: AuthRepository? = null
+    private val authRepository: AuthRepository? = null,
+    private val sessionStorage: SessionStorage? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
     init {
+        sessionStorage?.getSupabaseFullName()?.let { name ->
+            val initials = name.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "WJ" }
+            _uiState.update { it.copy(fullName = name, initials = initials, phoneAndTier = "WarJen Member") }
+        }
         authRepository?.currentStaff?.onEach { user ->
             if (user != null) {
                 val name = user.name.ifBlank { user.email.substringBefore("@") }

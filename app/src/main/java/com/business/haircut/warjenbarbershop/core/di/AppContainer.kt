@@ -10,6 +10,7 @@ import com.business.haircut.warjenbarbershop.data.remote.FirebaseAuthRepository
 import com.business.haircut.warjenbarbershop.data.remote.FirebaseRtdbSyncClient
 import com.business.haircut.warjenbarbershop.data.remote.RemoteGalleryClient
 import com.business.haircut.warjenbarbershop.data.remote.SqlApiClient
+import com.business.haircut.warjenbarbershop.data.remote.SupabaseAuthClient
 import com.business.haircut.warjenbarbershop.data.repository.AppAdminSettingsRepository
 import com.business.haircut.warjenbarbershop.data.repository.AppGalleryRepository
 import com.business.haircut.warjenbarbershop.data.repository.AppSettingsRepository
@@ -39,6 +40,7 @@ class AppContainer(context: Context) {
     val deviceStorageHelper = DeviceStorageHelper(context.applicationContext)
     private val rtdbSyncClient = FirebaseRtdbSyncClient(httpClient, sessionStorage)
     private val sqlApiClient = SqlApiClient(httpClient, sessionStorage)
+    val supabaseAuthClient = SupabaseAuthClient(httpClient, sessionStorage)
 
     val authRepository: AuthRepository = FirebaseAuthRepository(httpClient, sessionStorage, sqlApiClient)
     val agendaRepository: AgendaRepository = DevAgendaRepository(sqlApiClient)

@@ -37,7 +37,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -159,10 +161,13 @@ fun SettingsDivider() {
 @Composable
 fun SettingsAboutSection(
     modifier: Modifier = Modifier,
-    onReplayTour: (() -> Unit)? = null
+    onReplayTour: (() -> Unit)? = null,
+    setupId: String = ""
 ) {
     var showQrDialog by remember { mutableStateOf(false) }
     var saveStatus by remember { mutableStateOf<String?>(null) }
+    var copiedSetupId by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -246,6 +251,17 @@ fun SettingsAboutSection(
                 title = "Replay Tour",
                 subtitle = "Walk through the main screen guide again",
                 onClick = onReplayTour
+            )
+        }
+        if (setupId.isNotBlank()) {
+            SettingsDivider()
+            SettingsArrowRow(
+                title = "Setup ID",
+                subtitle = if (copiedSetupId) "Copied: $setupId" else "$setupId (tap to copy)",
+                onClick = {
+                    clipboard.setText(AnnotatedString(setupId))
+                    copiedSetupId = true
+                }
             )
         }
     }

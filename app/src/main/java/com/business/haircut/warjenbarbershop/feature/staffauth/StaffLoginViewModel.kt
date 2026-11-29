@@ -3,8 +3,7 @@ package com.business.haircut.warjenbarbershop.feature.staffauth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
-import com.business.haircut.warjenbarbershop.domain.model.StaffRole
-import com.business.haircut.warjenbarbershop.domain.model.StaffUser
+import com.business.haircut.warjenbarbershop.data.remote.SupabaseAuthClient
 import com.business.haircut.warjenbarbershop.domain.repository.AuthRepository
 import com.business.haircut.warjenbarbershop.domain.repository.UserRoleRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,38 +13,58 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel managing First & Last Name entry, duplicate-name protection, and persistent sessions.
+ * ViewModel managing First & Last Name entry with silent anonymous Supabase auth and UID role resolution.
  */
 class StaffLoginViewModel(
     private val authRepository: AuthRepository,
     private val userRoleRepository: UserRoleRepository,
     private val sessionStorage: SessionStorage? = null,
+    private val supabaseAuthClient: SupabaseAuthClient? = null,
     private val onClearSessionCaches: () -> Unit = {}
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(StaffLoginUiState())
+    private val _uiState = MutableStateFlow(StaffLoginUiState(setupId = sessionStorage?.getSupabaseUid().orEmpty()))
     val uiState: StateFlow<StaffLoginUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
-            val staff = authRepository.restoreSession()
-            if (staff == null) {
+            val uid = sessionStorage?.getSupabaseUid()
+            val token = sessionStorage?.getSupabaseAccessToken()
+            if (uid.isNullOrBlank() || token.isNullOrBlank() || supabaseAuthClient == null) {
+                sessionStorage?.clear()
+                authRepository.signOut()
                 userRoleRepository.clearRole()
                 return@launch
             }
-            val roleResult = userRoleRepository.refreshRoleForEmail(staff.email, staff.name)
+            val refreshed = supabaseAuthClient.refreshSession()
+            if (refreshed.isFailure) {
+                authRepository.signOut()
+                userRoleRepository.clearRole()
+                _uiState.update {
+                    it.copy(
+                        isSignedIn = false,
+                        setupId = "",
+                        statusMessage = "Could not restore your session. Please try again."
+                    )
+                }
+                return@launch
+            }
+            val verifiedUid = refreshed.getOrNull().orEmpty()
+            val fullName = sessionStorage.getSupabaseFullName().orEmpty()
+            val roleResult = userRoleRepository.refreshRoleForUid(verifiedUid, fullName)
             if (roleResult.isFailure) {
                 authRepository.signOut()
                 userRoleRepository.clearRole()
                 _uiState.update {
                     it.copy(
                         isSignedIn = false,
+                        setupId = verifiedUid,
                         statusMessage = "Could not check your role. Please try again."
                     )
                 }
                 return@launch
             }
-            _uiState.update { it.copy(isSignedIn = true, statusMessage = null) }
+            _uiState.update { it.copy(isSignedIn = true, setupId = verifiedUid, statusMessage = null) }
         }
     }
 
@@ -59,25 +78,17 @@ class StaffLoginViewModel(
             _uiState.update { it.copy(statusMessage = "Enter both your first name and last name.") }
             return
         }
+        val authClient = supabaseAuthClient
+        if (authClient == null) {
+            _uiState.update { it.copy(statusMessage = "Could not start your session. Please try again.") }
+            return
+        }
         val fullName = "$first $last"
         _uiState.update { it.copy(isCheckingName = true, statusMessage = null) }
         viewModelScope.launch {
-            if (userRoleRepository.isFullNameTaken(fullName)) {
-                _uiState.update {
-                    it.copy(
-                        isCheckingName = false,
-                        statusMessage = "This name is already registered. Ask Admin to remove your old account if you changed phones."
-                    )
-                }
-                return@launch
-            }
-            val firstSlug = first.lowercase().replace(Regex("[^a-z0-9]"), "").ifBlank { "user" }
-            val lastSlug = last.lowercase().replace(Regex("[^a-z0-9]"), "").ifBlank { "guest" }
-            val generatedEmail = "$firstSlug.$lastSlug.${System.currentTimeMillis() % 10000}@warjen.local"
-            val staff = StaffUser("user-${System.currentTimeMillis()}", fullName, generatedEmail, "01", StaffRole.MASTER)
-            sessionStorage?.saveSession("", staff)
-            val restored = authRepository.restoreSession()
-            if (restored == null) {
+            val sessionResult = authClient.ensureAnonymousSession(fullName)
+            val uid = sessionResult.getOrNull()
+            if (uid.isNullOrBlank()) {
                 authRepository.signOut()
                 userRoleRepository.clearRole()
                 _uiState.update {
@@ -89,7 +100,7 @@ class StaffLoginViewModel(
                 }
                 return@launch
             }
-            val roleResult = userRoleRepository.refreshRoleForEmail(generatedEmail, fullName)
+            val roleResult = userRoleRepository.refreshRoleForUid(uid, fullName)
             if (roleResult.isFailure) {
                 authRepository.signOut()
                 userRoleRepository.clearRole()
@@ -97,12 +108,13 @@ class StaffLoginViewModel(
                     it.copy(
                         isCheckingName = false,
                         isSignedIn = false,
+                        setupId = uid,
                         statusMessage = "Could not check your role. Please try again."
                     )
                 }
                 return@launch
             }
-            _uiState.update { it.copy(isCheckingName = false, isSignedIn = true, statusMessage = null) }
+            _uiState.update { it.copy(isCheckingName = false, isSignedIn = true, setupId = uid, statusMessage = null) }
         }
     }
 
@@ -115,7 +127,7 @@ class StaffLoginViewModel(
             authRepository.signOut()
             userRoleRepository.clearRole()
             onClearSessionCaches()
-            _uiState.update { it.copy(isSignedIn = false, statusMessage = null) }
+            _uiState.update { it.copy(isSignedIn = false, setupId = "", statusMessage = null) }
         }
     }
 }

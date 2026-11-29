@@ -48,7 +48,8 @@ internal fun AdminRoleFlow(
             container.adminSettingsRepository,
             container.adminNotifier,
             container.clientRepository,
-            container.authRepository
+            container.authRepository,
+            container.sessionStorage
         )
     }
     val clientsViewModel = flowViewModel { ClientsViewModel(container.clientRepository, container.agendaRepository) }
@@ -247,7 +248,8 @@ internal fun AdminRoleFlow(
                     adminHomeViewModel.onCloseStationSettings()
                     adminHomeViewModel.onTabSelected(AdminTab.AGENDA)
                     showWalkthrough = true
-                }
+                },
+                setupId = container.sessionStorage.getSupabaseUid().orEmpty()
             )
         },
         clientsContent = {

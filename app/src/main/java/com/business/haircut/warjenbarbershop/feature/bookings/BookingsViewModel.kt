@@ -3,6 +3,7 @@ package com.business.haircut.warjenbarbershop.feature.bookings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.business.haircut.warjenbarbershop.core.platform.AdminNotifier
+import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.domain.model.AppointmentStatus
 import com.business.haircut.warjenbarbershop.domain.model.PaymentMethod
 import com.business.haircut.warjenbarbershop.domain.model.UserDirectoryEntry
@@ -30,7 +31,8 @@ class BookingsViewModel(
     private val adminNotifier: AdminNotifier? = null,
     private val clientRepository: ClientRepository? = null,
     private val authRepository: AuthRepository? = null,
-    private val userRoleRepository: UserRoleRepository? = null
+    private val userRoleRepository: UserRoleRepository? = null,
+    private val sessionStorage: SessionStorage? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BookingsUiState())
@@ -141,7 +143,9 @@ class BookingsViewModel(
         )
         val cleanTitle = service.substringBefore("•").trim()
         val priceText = "₱" + service.substringAfter("₱", "80.00").trim()
-        val customerName = authRepository?.currentStaff?.value?.name?.ifBlank { "Customer" } ?: "Customer"
+        val customerName = sessionStorage?.getSupabaseFullName()?.ifBlank { null }
+            ?: authRepository?.currentStaff?.value?.name?.ifBlank { "Customer" }
+            ?: "Customer"
         viewModelScope.launch {
             val saveResult = agendaRepository.addWalkIn(customerName, cleanTitle, parsedPrice, shortTime, scheduledDate, resolvedBarberId)
             saveResult.onSuccess {

@@ -3,6 +3,7 @@ package com.business.haircut.warjenbarbershop.feature.adminhome
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.business.haircut.warjenbarbershop.core.platform.AdminNotifier
+import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.domain.model.Appointment
 import com.business.haircut.warjenbarbershop.domain.model.AppointmentStatus
 import com.business.haircut.warjenbarbershop.domain.model.LiveQueueState
@@ -33,7 +34,8 @@ class AdminHomeViewModel(
     private val adminSettingsRepository: AdminSettingsRepository? = null,
     private val adminNotifier: AdminNotifier? = null,
     private val clientRepository: ClientRepository? = null,
-    private val authRepository: AuthRepository? = null
+    private val authRepository: AuthRepository? = null,
+    private val sessionStorage: SessionStorage? = null
 ) : ViewModel() {
 
     private val staffFilterFlow = MutableStateFlow<Pair<String, String>?>(null)
@@ -247,8 +249,12 @@ class AdminHomeViewModel(
 
     fun onToggleClockInOut() {
         val filter = staffFilterFlow.value
-        val staffId = filter?.first?.ifBlank { "admin-01" } ?: "admin-01"
-        val currentAdminName = authRepository?.currentStaff?.value?.name?.ifBlank { "Admin" } ?: "Admin"
+        val staffId = filter?.first?.ifBlank { sessionStorage?.getSupabaseUid() ?: "admin-01" }
+            ?: sessionStorage?.getSupabaseUid()
+            ?: "admin-01"
+        val currentAdminName = sessionStorage?.getSupabaseFullName()?.ifBlank { null }
+            ?: authRepository?.currentStaff?.value?.name?.ifBlank { "Admin" }
+            ?: "Admin"
         val staffName = filter?.second?.ifBlank { currentAdminName } ?: currentAdminName
         val roleLabel = if (filter != null || _uiState.value.stationSettings.availableAsBarber) "Barber" else "Manager"
         val now = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
@@ -266,8 +272,12 @@ class AdminHomeViewModel(
     fun onToggleAvailableAsBarber() {
         val next = !_uiState.value.stationSettings.availableAsBarber
         val filter = staffFilterFlow.value
-        val staffId = filter?.first?.ifBlank { "admin-01" } ?: "admin-01"
-        val currentAdminName = authRepository?.currentStaff?.value?.name?.ifBlank { "Admin" } ?: "Admin"
+        val staffId = filter?.first?.ifBlank { sessionStorage?.getSupabaseUid() ?: "admin-01" }
+            ?: sessionStorage?.getSupabaseUid()
+            ?: "admin-01"
+        val currentAdminName = sessionStorage?.getSupabaseFullName()?.ifBlank { null }
+            ?: authRepository?.currentStaff?.value?.name?.ifBlank { "Admin" }
+            ?: "Admin"
         val staffName = filter?.second?.ifBlank { currentAdminName } ?: currentAdminName
         _uiState.update {
             it.copy(

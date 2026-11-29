@@ -51,7 +51,8 @@ internal fun CustomerAppFlow(
             container.galleryRepository,
             container.agendaRepository,
             container.userRoleRepository,
-            container.authRepository
+            container.authRepository,
+            container.sessionStorage
         )
     }
     val bookingsViewModel = flowViewModel {
@@ -62,10 +63,13 @@ internal fun CustomerAppFlow(
             container.adminNotifier,
             container.clientRepository,
             container.authRepository,
-            container.userRoleRepository
+            container.userRoleRepository,
+            container.sessionStorage
         )
     }
-    val profileViewModel = flowViewModel { ProfileViewModel(container.clientRepository, container.settingsRepository, container.authRepository) }
+    val profileViewModel = flowViewModel {
+        ProfileViewModel(container.clientRepository, container.settingsRepository, container.authRepository, container.sessionStorage)
+    }
     val roleManagementViewModel = flowViewModel { RoleManagementViewModel(container.userRoleRepository) }
 
     val customerState by customerHomeViewModel.uiState.collectAsStateWithLifecycle()
@@ -304,7 +308,8 @@ internal fun CustomerAppFlow(
                             profileViewModel.onCloseSettings()
                             customerHomeViewModel.onTabSelected(CustomerTab.DISCOVER)
                             showWalkthrough = true
-                        }
+                        },
+                        setupId = container.sessionStorage.getSupabaseUid().orEmpty()
                     )
                 }
             )
