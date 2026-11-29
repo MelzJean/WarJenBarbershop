@@ -78,6 +78,10 @@ internal fun CustomerAppFlow(
         },
         onPollDirectory = {
             container.userRoleRepository.refreshDirectory()
+            val uid = container.sessionStorage.getSupabaseUid().orEmpty()
+            if (uid.isNotBlank()) {
+                container.userRoleRepository.refreshRoleIfNotPreview(uid, container.sessionStorage.getSupabaseFullName().orEmpty())
+            }
         }
     )
 

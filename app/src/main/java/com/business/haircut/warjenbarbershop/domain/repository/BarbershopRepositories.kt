@@ -93,6 +93,7 @@ interface UserRoleRepository {
     val currentRole: StateFlow<AppRole?>
     val directory: StateFlow<List<UserDirectoryEntry>>
     suspend fun refreshRoleForUid(uid: String, fullName: String = ""): Result<Unit> = Result.success(Unit)
+    suspend fun refreshRoleIfNotPreview(uid: String, fullName: String = ""): Result<Unit> = refreshRoleForUid(uid, fullName)
     suspend fun refreshDirectory()
     suspend fun updateUserRole(userId: String, newRole: UserRole, assignedChair: Int? = null): Result<Unit>
     suspend fun deleteUser(userId: String): Result<Unit> = Result.success(Unit)

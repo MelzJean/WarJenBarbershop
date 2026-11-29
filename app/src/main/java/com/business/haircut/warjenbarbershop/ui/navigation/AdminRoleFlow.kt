@@ -86,6 +86,8 @@ internal fun AdminRoleFlow(
         },
         onPollDirectory = {
             container.userRoleRepository.refreshDirectory()
+            val uid = container.sessionStorage.getSupabaseUid().orEmpty()
+            if (uid.isNotBlank()) container.userRoleRepository.refreshRoleForUid(uid, container.sessionStorage.getSupabaseFullName().orEmpty())
         }
     )
 
@@ -136,7 +138,11 @@ internal fun AdminRoleFlow(
         onTabSelected = selectAdminTab,
         onRefresh = {
             adminHomeViewModel.refreshAppointments(isUserInitiated = true)
-            scope.launch { adminHomeViewModel.refreshQueueState() }
+            scope.launch {
+                adminHomeViewModel.refreshQueueState()
+                val uid = container.sessionStorage.getSupabaseUid().orEmpty()
+                if (uid.isNotBlank()) container.userRoleRepository.refreshRoleForUid(uid, container.sessionStorage.getSupabaseFullName().orEmpty())
+            }
         },
         onClockToggleClick = adminHomeViewModel::onToggleClockInOut,
         onDecrementWaitingClick = adminHomeViewModel::onOpenQueueSheet,
@@ -154,13 +160,9 @@ internal fun AdminRoleFlow(
         onStartHaircutClick = adminHomeViewModel::onStartHaircutClick,
         onCalendarDateSelected = adminHomeViewModel::onCalendarDateSelected,
         onNoteChanged = adminHomeViewModel::onUpdateAppointmentNote,
-        galleryContent = {
-            AdminGallerySubScreen(galleryState, effectiveAdminState.chairSubtitle, galleryViewModel, adminHomeViewModel::onCloseGallery)
-        },
+        galleryContent = { AdminGallerySubScreen(galleryState, effectiveAdminState.chairSubtitle, galleryViewModel, adminHomeViewModel::onCloseGallery) },
         cutStyles = galleryState.cuts.map { it.title }.distinct(),
-        roleManagementContent = {
-            AdminRolesSubScreen(roleState, roleManagementViewModel, adminHomeViewModel::onCloseRoleManagement)
-        },
+        roleManagementContent = { AdminRolesSubScreen(roleState, roleManagementViewModel, adminHomeViewModel::onCloseRoleManagement) },
         stationSettingsContent = {
             AdminStationSettingsSubScreen(
                 effectiveAdminState = effectiveAdminState,
@@ -171,15 +173,9 @@ internal fun AdminRoleFlow(
                 onStartTour = { showWalkthrough = true }
             )
         },
-        clientsContent = {
-            AdminClientsTabContent(clientsState, clientsViewModel, adminHomeViewModel)
-        },
-        metricsContent = {
-            AdminMetricsTabContent(metricsState, metricsViewModel, isBarber, effectiveAdminState.chairSubtitle)
-        },
-        shopContent = {
-            AdminShopTabContent(effectiveShopState, shopViewModel, adminHomeViewModel)
-        }
+        clientsContent = { AdminClientsTabContent(clientsState, clientsViewModel, adminHomeViewModel) },
+        metricsContent = { AdminMetricsTabContent(metricsState, metricsViewModel, isBarber, effectiveAdminState.chairSubtitle) },
+        shopContent = { AdminShopTabContent(effectiveShopState, shopViewModel, adminHomeViewModel) }
     )
 
             if (showWalkthrough && adminState.selectedTab == AdminTab.AGENDA && !hasAdminBackTarget) {

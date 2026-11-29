@@ -173,7 +173,7 @@ class CustomerHomeViewModel(
             userRoleRepository?.refreshDirectory()
             val supaUid = sessionStorage?.getSupabaseUid()
             if (!supaUid.isNullOrBlank()) {
-                userRoleRepository?.refreshRoleForUid(supaUid, sessionStorage.getSupabaseFullName().orEmpty())
+                userRoleRepository?.refreshRoleIfNotPreview(supaUid, sessionStorage.getSupabaseFullName().orEmpty())
             }
             _uiState.update { it.copy(isRefreshing = false) }
         }

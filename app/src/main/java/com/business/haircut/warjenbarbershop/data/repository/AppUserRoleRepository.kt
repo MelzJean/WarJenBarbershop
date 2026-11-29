@@ -24,10 +24,13 @@ class AppUserRoleRepository(
     private val _currentRole = MutableStateFlow<AppRole?>(null)
     override val currentRole: StateFlow<AppRole?> = _currentRole.asStateFlow()
 
+    @Volatile private var isGuestPreview: Boolean = false
+
     private val _directory = MutableStateFlow<List<UserDirectoryEntry>>(emptyList())
     override val directory: StateFlow<List<UserDirectoryEntry>> = _directory.asStateFlow()
 
     override suspend fun refreshRoleForUid(uid: String, fullName: String): Result<Unit> {
+        isGuestPreview = false
         val cleanUid = uid.trim()
         if (cleanUid.isBlank()) return Result.failure(IllegalArgumentException("Missing user ID."))
         val raw = sqlApiClient.fetchUserProfileByUid(cleanUid)
@@ -80,11 +83,16 @@ class AppUserRoleRepository(
         return Result.success(Unit)
     }
 
+    override suspend fun refreshRoleIfNotPreview(uid: String, fullName: String): Result<Unit> =
+        if (isGuestPreview) Result.success(Unit) else refreshRoleForUid(uid, fullName)
+
     override fun setGuestCustomerRole() {
+        isGuestPreview = true
         _currentRole.value = AppRole.Customer
     }
 
     override fun clearRole() {
+        isGuestPreview = false
         sessionStorage?.clearCachedRole()
         _currentRole.value = null
     }
