@@ -26,14 +26,11 @@ class SupabaseAuthClient(
         val existingUid = sessionStorage.getSupabaseUid()
         val existingToken = sessionStorage.getSupabaseAccessToken()
         val existingRefresh = sessionStorage.getSupabaseRefreshToken()
-        if (!existingUid.isNullOrBlank() && !existingToken.isNullOrBlank()) {
-            if (!existingRefresh.isNullOrBlank()) {
-                val refreshed = refreshSession(fullName)
-                if (refreshed.isSuccess) return refreshed
-            } else {
-                sessionStorage.saveSupabaseSession(existingUid, existingToken, "", fullName)
-                return Result.success(existingUid)
-            }
+        if (!existingUid.isNullOrBlank() && !existingToken.isNullOrBlank() && !existingRefresh.isNullOrBlank()) {
+            val refreshed = refreshSession(fullName)
+            if (refreshed.isSuccess) return refreshed
+        } else if (!existingUid.isNullOrBlank() || !existingToken.isNullOrBlank() || !existingRefresh.isNullOrBlank()) {
+            sessionStorage.clear()
         }
         val authBase = authBaseUrl() ?: return Result.failure(IllegalStateException("Sign-in is not available right now."))
         val result = httpClient.request("$authBase/signup", "POST", "{}", null, authHeaders())
@@ -44,13 +41,8 @@ class SupabaseAuthClient(
         val authBase = authBaseUrl() ?: return Result.failure(IllegalStateException("Sign-in is not available right now."))
         val refreshToken = sessionStorage.getSupabaseRefreshToken()
         if (refreshToken.isNullOrBlank()) {
-            val uid = sessionStorage.getSupabaseUid()
-            val token = sessionStorage.getSupabaseAccessToken()
-            return if (!uid.isNullOrBlank() && !token.isNullOrBlank()) {
-                Result.success(uid)
-            } else {
-                Result.failure(IllegalStateException("No active session."))
-            }
+            sessionStorage.clear()
+            return Result.failure(IllegalStateException("Missing refresh token."))
         }
         val payload = JSONObject().put("refresh_token", refreshToken).toString()
         val result = httpClient.request("$authBase/token?grant_type=refresh_token", "POST", payload, null, authHeaders())
@@ -66,7 +58,9 @@ class SupabaseAuthClient(
         val accessToken = json.optString("access_token", "").trim()
         val refreshToken = json.optString("refresh_token", "").trim()
         val uid = json.optJSONObject("user")?.optString("id", "")?.trim().orEmpty()
-        require(accessToken.isNotBlank() && uid.isNotBlank()) { "Invalid Supabase anonymous auth response" }
+        require(accessToken.isNotBlank() && refreshToken.isNotBlank() && uid.isNotBlank()) {
+            "Incomplete Supabase anonymous auth response"
+        }
         sessionStorage.saveSupabaseSession(uid, accessToken, refreshToken, fullName)
         uid
     }
