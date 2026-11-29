@@ -1,6 +1,7 @@
 package com.business.haircut.warjenbarbershop.feature.bookings
 
 import androidx.compose.runtime.Immutable
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse
 
 enum class BookingSegment(val label: String) {
     UPCOMING("Upcoming"),
@@ -49,5 +50,6 @@ data class BookingsUiState(
     val confirmedBooking: UpcomingBooking? = null,
     val showRescheduleSheet: Boolean = false,
     val ratingTarget: PastBookingItem? = null,
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val hapticPulse: HapticPulse? = null
 )

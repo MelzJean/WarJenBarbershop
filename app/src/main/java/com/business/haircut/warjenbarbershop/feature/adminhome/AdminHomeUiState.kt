@@ -1,6 +1,7 @@
 package com.business.haircut.warjenbarbershop.feature.adminhome
 
 import androidx.compose.runtime.Immutable
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse
 import com.business.haircut.warjenbarbershop.domain.model.QueueWaitingEntry
 
 enum class AdminTab(val label: String) {
@@ -102,5 +103,6 @@ data class AdminHomeUiState(
     val showQueueSheet: Boolean = false,
     val isClockedIn: Boolean = false,
     val isRefreshing: Boolean = false,
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val hapticPulse: HapticPulse? = null
 )

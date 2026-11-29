@@ -20,7 +20,8 @@ data class Appointment(
     val status: AppointmentStatus,
     val note: String = "",
     val historySummary: String = "",
-    val ratingStars: Int? = null
+    val ratingStars: Int? = null,
+    val paidAtMillis: Long = 0L
 )
 
 data class ClientProfile(

@@ -2,6 +2,8 @@ package com.business.haircut.warjenbarbershop.feature.shop
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticSignal
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.domain.model.UserRole
 import com.business.haircut.warjenbarbershop.domain.repository.AgendaRepository
@@ -99,10 +101,10 @@ class ShopViewModel(
             shopRepository.toggleWalkInQueue()
                 .onSuccess {
                     val open = shopRepository.queueState.value.isOpen
-                    _uiState.update { it.copy(statusMessage = if (open) "Walk-in queue opened." else "Walk-in queue closed.") }
+                    _uiState.update { it.copy(statusMessage = if (open) "Walk-in queue opened." else "Walk-in queue closed.", hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
                 }
                 .onFailure {
-                    _uiState.update { it.copy(statusMessage = "Could not update walk-in queue. Please try again.") }
+                    _uiState.update { it.copy(statusMessage = "Could not update walk-in queue. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) }
                 }
         }
     }
@@ -122,7 +124,7 @@ class ShopViewModel(
             if (current != null) {
                 shopRepository.updateService(id, parsedPrice ?: current.price, durationDetail.ifBlank { current.durationDetail })
             }
-            _uiState.update { it.copy(editingService = null, statusMessage = "Service pricing updated.") }
+            _uiState.update { it.copy(editingService = null, statusMessage = "Service pricing updated.", hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
         }
     }
 
@@ -133,12 +135,12 @@ class ShopViewModel(
     fun onSaveHours(newHours: String) {
         val clean = newHours.trim()
         if (clean.isBlank()) {
-            _uiState.update { it.copy(showEditHoursSheet = false) }
+            _uiState.update { it.copy(showEditHoursSheet = false, hapticPulse = HapticPulse(HapticSignal.WARNING)) }
             return
         }
         viewModelScope.launch {
             sessionStorage?.saveStringPref("shop_today_hours", clean)
-            _uiState.update { it.copy(todayHours = clean, showEditHoursSheet = false, statusMessage = "Today's hours updated.") }
+            _uiState.update { it.copy(todayHours = clean, showEditHoursSheet = false, statusMessage = "Today's hours updated.", hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
         }
     }
 
@@ -149,7 +151,8 @@ class ShopViewModel(
             _uiState.update {
                 it.copy(
                     isShopPaused = nextPaused,
-                    statusMessage = if (nextPaused) "Shop paused for new bookings." else "Shop resumed."
+                    statusMessage = if (nextPaused) "Shop paused for new bookings." else "Shop resumed.",
+                    hapticPulse = HapticPulse(HapticSignal.LIGHT)
                 )
             }
         }

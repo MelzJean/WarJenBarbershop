@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulseEffect
 import com.business.haircut.warjenbarbershop.core.designsystem.ProvideSpotlightRegistry
 import com.business.haircut.warjenbarbershop.core.designsystem.SpotlightCoachMarkOverlay
 import com.business.haircut.warjenbarbershop.core.di.LocalAppContainer
@@ -56,6 +57,10 @@ internal fun AdminRoleFlow(
         mutableStateOf(!container.sessionStorage.hasCompletedWalkthrough(isStaff = true))
     }
     val staffTourSteps = remember { buildStaffTourSteps() }
+
+    HapticPulseEffect(adminState.hapticPulse)
+    HapticPulseEffect(shopState.hapticPulse)
+    HapticPulseEffect(roleState.hapticPulse)
 
     SyncPollingEffect(
         key = role,

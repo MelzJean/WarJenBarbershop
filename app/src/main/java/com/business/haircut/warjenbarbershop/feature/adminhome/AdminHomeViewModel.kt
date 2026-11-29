@@ -2,6 +2,8 @@ package com.business.haircut.warjenbarbershop.feature.adminhome
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticSignal
 import com.business.haircut.warjenbarbershop.core.platform.AdminNotifier
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.domain.model.Appointment
@@ -122,7 +124,7 @@ class AdminHomeViewModel(
     fun onEndStationShift() = if (!_uiState.value.isClockedIn) _uiState.update { it.copy(statusMessage = "Already clocked out of this station.") } else { onToggleClockInOut(); Unit }
     fun onConfirmStationSignOut(onSignedOut: () -> Unit) = viewModelScope.launch {
         adminSettingsRepository?.signOutChair("01")
-        _uiState.update { it.copy(showStationSettings = false, stationSettings = it.stationSettings.copy(showSignOutDialog = false)) }
+        _uiState.update { it.copy(showStationSettings = false, stationSettings = it.stationSettings.copy(showSignOutDialog = false), hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
         onSignedOut()
     }
     fun onStationSettingsAction(message: String) = _uiState.update { it.copy(statusMessage = message) }
@@ -130,16 +132,13 @@ class AdminHomeViewModel(
     fun onCloseRoleManagement() = _uiState.update { it.copy(showRoleManagement = false) }
     fun onOpenGallery() = _uiState.update { it.copy(showGallery = true, showStationSettings = false, showRoleManagement = false) }
     fun onCloseGallery() = _uiState.update { it.copy(showGallery = false) }
-    fun onCompleteCutClick(slotId: String) {
-        val target = _uiState.value.slots.filterIsInstance<TimelineSlot.InChair>().firstOrNull { it.id == slotId } ?: return
-        _uiState.update { it.copy(checkoutSlot = target, statusMessage = null) }
-    }
+    fun onCompleteCutClick(slotId: String) = _uiState.value.slots.filterIsInstance<TimelineSlot.InChair>().firstOrNull { it.id == slotId }?.let { t -> _uiState.update { it.copy(checkoutSlot = t, statusMessage = null) } }
     fun onStartHaircutClick(slotId: String) = viewModelScope.launch {
         val appt = agendaRepository.appointments.value.firstOrNull { it.id == slotId } ?: return@launch
         agendaRepository.startHaircut(slotId).onSuccess {
             shopRepository?.leaveWalkInQueue(appt.clientId.ifBlank { appt.clientName })
-            _uiState.update { it.copy(statusMessage = "Started haircut for ${appt.clientName}.") }
-        }.onFailure { _uiState.update { it.copy(statusMessage = "Could not start haircut. Please try again.") } }
+            _uiState.update { it.copy(statusMessage = "Started haircut for ${appt.clientName}.", hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
+        }.onFailure { _uiState.update { it.copy(statusMessage = "Could not start haircut. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }
     }
     fun onDismissCheckout() = _uiState.update { it.copy(checkoutSlot = null) }
     fun onConfirmPayment(slotId: String, tipAmount: Double, method: String) = viewModelScope.launch {
@@ -152,26 +151,26 @@ class AdminHomeViewModel(
             shopRepository?.leaveWalkInQueue(clientKey)
             if (barberId.isNotBlank()) financeRepository.logTransaction(barberId, target.priceAmount, tipAmount, PaymentMethod.CASH)
             adminNotifier?.notify("Haircut Completed", "${target.clientName} • ₱${String.format(Locale.US, "%.2f", target.priceAmount + tipAmount)} ($method)")
-            _uiState.update { it.copy(checkoutSlot = null, statusMessage = "Completed at $doneTime ($method) for ${target.clientName}.") }
-        }.onFailure { _uiState.update { it.copy(checkoutSlot = null, statusMessage = "Could not complete checkout. Please try again.") } }
+            _uiState.update { it.copy(checkoutSlot = null, statusMessage = "Completed at $doneTime ($method) for ${target.clientName}.", hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
+        }.onFailure { _uiState.update { it.copy(checkoutSlot = null, statusMessage = "Could not complete checkout. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }
     }
     fun onOpenQueueSheet() = _uiState.update { it.copy(showQueueSheet = true, statusMessage = null) }
     fun onDismissQueueSheet() = _uiState.update { it.copy(showQueueSheet = false) }
     fun onRemoveQueueEntry(entryId: String) = viewModelScope.launch {
         (shopRepository?.leaveWalkInQueue(entryId) ?: Result.success(Unit))
-            .onSuccess { _uiState.update { it.copy(statusMessage = "Removed customer from walk-in queue.") } }
-            .onFailure { _uiState.update { it.copy(statusMessage = "Could not update walk-in queue.") } }
+            .onSuccess { _uiState.update { it.copy(statusMessage = "Removed customer from walk-in queue.", hapticPulse = HapticPulse(HapticSignal.LIGHT)) } }
+            .onFailure { _uiState.update { it.copy(statusMessage = "Could not update walk-in queue.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }
     }
     fun onSeatQueueEntry(entry: QueueWaitingEntry) = viewModelScope.launch {
         (shopRepository?.leaveWalkInQueue(entry.id) ?: Result.success(Unit)).onSuccess {
-            _uiState.update { it.copy(showQueueSheet = false, selectedTab = AdminTab.AGENDA, showWalkInSheet = true, walkInPrefillName = entry.customerName, walkInPrefillCutStyle = entry.cutStyle, walkInPrefillClientId = entry.userId, statusMessage = null) }
-        }.onFailure { _uiState.update { it.copy(statusMessage = "Could not seat customer from queue.") } }
+            _uiState.update { it.copy(showQueueSheet = false, selectedTab = AdminTab.AGENDA, showWalkInSheet = true, walkInPrefillName = entry.customerName, walkInPrefillCutStyle = entry.cutStyle, walkInPrefillClientId = entry.userId, statusMessage = null, hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
+        }.onFailure { _uiState.update { it.copy(statusMessage = "Could not seat customer from queue.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }
     }
     fun onToggleClockInOut() = viewModelScope.launch { station.toggleClockInOut() }
     fun onToggleAvailableAsBarber() = viewModelScope.launch { station.toggleAvailableAsBarber() }
     fun onCallClientClick(clientName: String) = _uiState.update { it.copy(statusMessage = "Calling $clientName...") }
     fun onUpdateAppointmentNote(slotId: String, note: String) = viewModelScope.launch {
-        agendaRepository.updateAppointmentNote(slotId, note).onFailure { _uiState.update { it.copy(statusMessage = "Could not save note. Please try again.") } }
+        agendaRepository.updateAppointmentNote(slotId, note).onFailure { _uiState.update { it.copy(statusMessage = "Could not save note. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }
     }
     fun onAddWalkInClick(prefillName: String = "") = _uiState.update { it.copy(selectedTab = AdminTab.AGENDA, showWalkInSheet = true, walkInPrefillName = prefillName, walkInPrefillCutStyle = "", walkInPrefillClientId = "", statusMessage = null) }
     fun onDismissWalkIn() = _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "") }
@@ -191,10 +190,8 @@ class AdminHomeViewModel(
         val activeBarberId = staffFilterFlow.value?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid().orEmpty()
         val resolvedCut = serviceSummary.trim().ifBlank { "Barber Cut" }
         agendaRepository.addWalkIn(name, resolvedCut, 80.0, time, barberId = activeBarberId, clientId = _uiState.value.walkInPrefillClientId.trim()).onSuccess {
-            if (clientRepository?.clients?.value?.any { it.name.equals(name.trim(), ignoreCase = true) } == false) {
-                clientRepository.addClient(name, "", resolvedCut.substringBefore("•").trim())
-            }
-            _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "", statusMessage = "Added $name at $time.") }
-        }.onFailure { _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "", statusMessage = "Could not add walk-in. Please try again.") } }
+            if (clientRepository?.clients?.value?.any { it.name.equals(name.trim(), ignoreCase = true) } == false) clientRepository.addClient(name, "", resolvedCut.substringBefore("•").trim())
+            _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "", statusMessage = "Added $name at $time.", hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
+        }.onFailure { _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "", statusMessage = "Could not add walk-in. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }
     }
 }

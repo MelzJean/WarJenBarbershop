@@ -13,6 +13,7 @@ import org.json.JSONArray
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 class DevAgendaRepository(
     private val sqlApiClient: SqlApiClient? = null
@@ -44,7 +45,8 @@ class DevAgendaRepository(
                     endTime = end,
                     status = status,
                     note = obj.optString("note", ""),
-                    ratingStars = obj.optInt("rating_stars", 0).takeIf { it in 1..5 }
+                    ratingStars = obj.optInt("rating_stars", 0).takeIf { it in 1..5 },
+                    paidAtMillis = parseIsoMillis(obj.optString("updated_at", ""))
                 )
             }
         }.getOrNull() ?: return
@@ -121,7 +123,8 @@ class DevAgendaRepository(
                         appt.copy(
                             startTime = resolvedTime ?: appt.startTime,
                             status = AppointmentStatus.PAID,
-                            historySummary = "Done at $doneTime"
+                            historySummary = "Done at $doneTime",
+                            paidAtMillis = System.currentTimeMillis()
                         )
                     } else appt
                 }
@@ -151,5 +154,15 @@ class DevAgendaRepository(
 
     override fun clearCache() {
         _appointments.value = emptyList()
+    }
+
+    private fun parseIsoMillis(raw: String): Long {
+        val clean = raw.trim().substringBefore('.').substringBefore('+').substringBefore('Z')
+        if (clean.length < 19) return 0L
+        return runCatching {
+            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }.parse(clean.take(19))?.time ?: 0L
+        }.getOrDefault(0L)
     }
 }

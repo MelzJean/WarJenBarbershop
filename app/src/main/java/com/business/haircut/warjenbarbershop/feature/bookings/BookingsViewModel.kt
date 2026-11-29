@@ -2,6 +2,8 @@ package com.business.haircut.warjenbarbershop.feature.bookings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticSignal
 import com.business.haircut.warjenbarbershop.core.platform.AdminNotifier
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.domain.model.AppointmentStatus
@@ -47,7 +49,15 @@ class BookingsViewModel(
                 val mappedUpcoming = active?.let { a -> mapUpcomingBookingItem(a, state.upcoming?.takeIf { it.id == a.id }, directory) }
                 state.copy(upcoming = mappedUpcoming, pastBookings = pastList)
             }
+            checkTwoHourRatingReminders(ownedAppts, directory, sessionStorage, adminNotifier)
         }.launchIn(viewModelScope)
+    }
+
+    fun checkPendingRatingReminders() = viewModelScope.launch {
+        val uid = sessionStorage?.getSupabaseUid().orEmpty()
+        if (uid.isBlank()) return@launch
+        val ownedAppts = agendaRepository.appointments.value.filter { it.clientId == uid }
+        checkTwoHourRatingReminders(ownedAppts, userRoleRepository?.directory?.value.orEmpty(), sessionStorage, adminNotifier)
     }
 
     fun onSegmentSelected(segment: BookingSegment) = _uiState.update { it.copy(selectedSegment = segment, statusMessage = null) }
@@ -75,7 +85,7 @@ class BookingsViewModel(
         }
         if (resolvedBarberId.isBlank()) {
             _uiState.update {
-                it.copy(bookingDraft = null, statusMessage = "No barber is available right now. Please try again later.")
+                it.copy(bookingDraft = null, statusMessage = "No barber is available right now. Please try again later.", hapticPulse = HapticPulse(HapticSignal.WARNING))
             }
             return
         }
@@ -107,10 +117,10 @@ class BookingsViewModel(
                     adminNotifier?.notify("New Booking", "$customerName booked a $cleanTitle on $notifDate at $notifTime")
                     emailEngineService.sendBookingConfirmation("", customerName, cleanTitle, barber, slot, priceText)
                     _uiState.update {
-                        it.copy(upcoming = savedBooking, bookingDraft = null, confirmedBooking = savedBooking, selectedSegment = BookingSegment.UPCOMING, statusMessage = null)
+                        it.copy(upcoming = savedBooking, bookingDraft = null, confirmedBooking = savedBooking, selectedSegment = BookingSegment.UPCOMING, statusMessage = null, hapticPulse = HapticPulse(HapticSignal.LIGHT))
                     }
                 }
-                .onFailure { _uiState.update { it.copy(bookingDraft = null, statusMessage = "Could not save your booking. Please try again.") } }
+                .onFailure { _uiState.update { it.copy(bookingDraft = null, statusMessage = "Could not save your booking. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }
         }
     }
 
@@ -127,10 +137,10 @@ class BookingsViewModel(
                 .onSuccess {
                     emailEngineService.sendCancellationOrReschedule("", current.serviceSummary, newSlot)
                     _uiState.update {
-                        it.copy(upcoming = current.copy(id = targetId, dateTimeText = newSlot, countdownLabel = "RESCHEDULED"), showRescheduleSheet = false, statusMessage = "Appointment rescheduled to $newSlot.")
+                        it.copy(upcoming = current.copy(id = targetId, dateTimeText = newSlot, countdownLabel = "RESCHEDULED"), showRescheduleSheet = false, statusMessage = "Appointment rescheduled to $newSlot.", hapticPulse = HapticPulse(HapticSignal.LIGHT))
                     }
                 }
-                .onFailure { _uiState.update { it.copy(showRescheduleSheet = false, statusMessage = "Could not reschedule your appointment. Please try again.") } }
+                .onFailure { _uiState.update { it.copy(showRescheduleSheet = false, statusMessage = "Could not reschedule your appointment. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }
         }
     }
 
@@ -142,9 +152,9 @@ class BookingsViewModel(
                 .onSuccess {
                     agendaRepository.refreshAppointments()
                     emailEngineService.sendCancellationOrReschedule("", current.serviceSummary, "CANCELLED")
-                    _uiState.update { it.copy(upcoming = null, showRescheduleSheet = false, statusMessage = "Booking cancelled.") }
+                    _uiState.update { it.copy(upcoming = null, showRescheduleSheet = false, statusMessage = "Booking cancelled.", hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
                 }
-                .onFailure { _uiState.update { it.copy(showRescheduleSheet = false, statusMessage = "Could not cancel your booking. Please try again.") } }
+                .onFailure { _uiState.update { it.copy(showRescheduleSheet = false, statusMessage = "Could not cancel your booking. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }
         }
     }
 
@@ -171,12 +181,12 @@ class BookingsViewModel(
     fun onSubmitRating(appointmentId: String, stars: Int) = viewModelScope.launch {
         val existing = agendaRepository.appointments.value.firstOrNull { it.id == appointmentId }
         if (existing?.ratingStars != null) {
-            _uiState.update { it.copy(ratingTarget = null, statusMessage = "This cut has already been rated.") }
+            _uiState.update { it.copy(ratingTarget = null, statusMessage = "This cut has already been rated.", hapticPulse = HapticPulse(HapticSignal.WARNING)) }
             return@launch
         }
         agendaRepository.rateAppointment(appointmentId, stars)
-            .onSuccess { _uiState.update { it.copy(ratingTarget = null, statusMessage = "Rated $stars/5 stars. Thank you!") } }
-            .onFailure { _uiState.update { it.copy(ratingTarget = null, statusMessage = "Could not save rating. Please try again.") } }
+            .onSuccess { _uiState.update { it.copy(ratingTarget = null, statusMessage = "Rated $stars/5 stars. Thank you!", hapticPulse = HapticPulse(HapticSignal.LIGHT)) } }
+            .onFailure { _uiState.update { it.copy(ratingTarget = null, statusMessage = "Could not save rating. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }
     }
     fun setStatusMessage(message: String) = _uiState.update { it.copy(statusMessage = message) }
 }

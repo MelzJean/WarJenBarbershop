@@ -1,6 +1,7 @@
 package com.business.haircut.warjenbarbershop.feature.customerhome
 
 import androidx.compose.runtime.Immutable
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse
 import com.business.haircut.warjenbarbershop.domain.model.GalleryCutItem
 
 enum class CustomerTab(val label: String) {
@@ -57,5 +58,6 @@ data class CustomerHomeUiState(
     val showJoinQueueSheet: Boolean = false,
     val isRefreshing: Boolean = false,
     val selectedTab: CustomerTab = CustomerTab.DISCOVER,
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val hapticPulse: HapticPulse? = null
 )

@@ -1,6 +1,7 @@
 package com.business.haircut.warjenbarbershop.feature.roles
 
 import androidx.compose.runtime.Immutable
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse
 import com.business.haircut.warjenbarbershop.domain.model.UserDirectoryEntry
 import com.business.haircut.warjenbarbershop.domain.model.UserRole
 
@@ -9,7 +10,8 @@ data class RoleManagementUiState(
     val searchQuery: String = "",
     val users: List<UserDirectoryEntry> = emptyList(),
     val isLoading: Boolean = false,
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val hapticPulse: HapticPulse? = null
 ) {
     val adminCount: Int
         get() = users.count { it.role == UserRole.ADMIN }

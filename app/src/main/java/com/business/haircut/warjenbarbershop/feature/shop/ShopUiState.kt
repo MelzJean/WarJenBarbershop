@@ -1,6 +1,7 @@
 package com.business.haircut.warjenbarbershop.feature.shop
 
 import androidx.compose.runtime.Immutable
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse
 
 enum class ChairStatus(val label: String) {
     IN_CHAIR("IN CHAIR"),
@@ -40,5 +41,6 @@ data class ShopUiState(
     val canManageRoles: Boolean = true,
     val editingService: ServiceMenuItem? = null,
     val showEditHoursSheet: Boolean = false,
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val hapticPulse: HapticPulse? = null
 )

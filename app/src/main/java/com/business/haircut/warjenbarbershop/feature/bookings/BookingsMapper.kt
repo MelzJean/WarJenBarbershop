@@ -1,11 +1,46 @@
 package com.business.haircut.warjenbarbershop.feature.bookings
 
+import com.business.haircut.warjenbarbershop.core.platform.AdminNotifier
+import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.domain.model.Appointment
 import com.business.haircut.warjenbarbershop.domain.model.AppointmentStatus
 import com.business.haircut.warjenbarbershop.domain.model.UserDirectoryEntry
 import com.business.haircut.warjenbarbershop.domain.model.UserRole
 import com.business.haircut.warjenbarbershop.domain.model.formatTo12Hour
 import java.util.Locale
+
+private const val TWO_HOURS_MILLIS = 2L * 60L * 60L * 1000L
+
+internal suspend fun checkTwoHourRatingReminders(
+    ownedAppts: List<Appointment>,
+    directory: List<UserDirectoryEntry>,
+    sessionStorage: SessionStorage?,
+    adminNotifier: AdminNotifier?
+) {
+    if (sessionStorage == null || adminNotifier == null) return
+    val now = System.currentTimeMillis()
+    ownedAppts
+        .filter { it.status == AppointmentStatus.PAID && it.ratingStars == null }
+        .forEach { appt ->
+            val remindedKey = "rating_reminded_${appt.id}"
+            if (sessionStorage.loadBooleanPref(remindedKey, false)) return@forEach
+            val seenKey = "rating_pending_at_${appt.id}"
+            val storedSeen = sessionStorage.loadStringPref(seenKey, "").toLongOrNull() ?: 0L
+            val confirmedAt = when {
+                appt.paidAtMillis > 0L -> appt.paidAtMillis
+                storedSeen > 0L -> storedSeen
+                else -> {
+                    sessionStorage.saveStringPref(seenKey, now.toString())
+                    now
+                }
+            }
+            if (now - confirmedAt >= TWO_HOURS_MILLIS) {
+                val barberName = resolveBookingBarberName(appt.barberId, directory)
+                adminNotifier.notify("Rate Your Cut", "You haven't rated $barberName yet.")
+                sessionStorage.saveBooleanPref(remindedKey, true)
+            }
+        }
+}
 
 internal fun resolveBookingBarberName(barberId: String, directory: List<UserDirectoryEntry>): String {
     val matched = directory.firstOrNull {

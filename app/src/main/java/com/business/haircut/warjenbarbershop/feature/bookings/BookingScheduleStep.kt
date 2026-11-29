@@ -35,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,10 +74,14 @@ internal fun BookingScheduleStep(
         takenTimes.any { it.contains(selectedTime, ignoreCase = true) }
     }
     val isConflict = !isNow && isSlotTaken
+    val haptics = LocalHapticFeedback.current
 
     LaunchedEffect(isNow, formattedDate, selectedTime, isConflict) {
         onSlotChanged(if (isNow) "Now (Walk-In)" else "$formattedDate • $selectedTime")
         onSlotAvailabilityChanged(!isConflict)
+    }
+    LaunchedEffect(isConflict) {
+        if (isConflict) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
     if (showDatePicker) {

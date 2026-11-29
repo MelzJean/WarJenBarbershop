@@ -2,6 +2,8 @@ package com.business.haircut.warjenbarbershop.feature.roles
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticSignal
 import com.business.haircut.warjenbarbershop.domain.model.UserDirectoryEntry
 import com.business.haircut.warjenbarbershop.domain.model.UserRole
 import com.business.haircut.warjenbarbershop.domain.repository.UserRoleRepository
@@ -50,7 +52,7 @@ class RoleManagementViewModel(
 
     fun promoteToCoAdmin(user: UserDirectoryEntry) {
         if (_uiState.value.isCoAdminQuotaFull) {
-            _uiState.update { it.copy(statusMessage = "Co-Admin quota is full (1/1). Revoke the current Co-Admin first.") }
+            _uiState.update { it.copy(statusMessage = "Co-Admin quota is full (1/1). Revoke the current Co-Admin first.", hapticPulse = HapticPulse(HapticSignal.WARNING)) }
             return
         }
         applyRoleChange(
@@ -80,7 +82,8 @@ class RoleManagementViewModel(
                     statusMessage = result.fold(
                         onSuccess = { "Removed ${user.fullName.ifBlank { user.email }}. They can now register again." },
                         onFailure = { err -> err.message ?: "Could not delete user." }
-                    )
+                    ),
+                    hapticPulse = HapticPulse(if (result.isSuccess) HapticSignal.LIGHT else HapticSignal.WARNING)
                 )
             }
         }
@@ -101,7 +104,8 @@ class RoleManagementViewModel(
                     statusMessage = result.fold(
                         onSuccess = { successMsg },
                         onFailure = { err -> err.message ?: "Could not update role." }
-                    )
+                    ),
+                    hapticPulse = HapticPulse(if (result.isSuccess) HapticSignal.LIGHT else HapticSignal.WARNING)
                 )
             }
         }

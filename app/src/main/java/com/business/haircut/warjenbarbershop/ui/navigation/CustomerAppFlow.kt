@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulseEffect
 import com.business.haircut.warjenbarbershop.core.designsystem.ProvideSpotlightRegistry
 import com.business.haircut.warjenbarbershop.core.designsystem.SpotlightCoachMarkOverlay
 import com.business.haircut.warjenbarbershop.core.di.LocalAppContainer
@@ -56,6 +57,9 @@ internal fun CustomerAppFlow(
     }
     val customerTourSteps = remember { buildCustomerTourSteps() }
 
+    HapticPulseEffect(customerState.hapticPulse)
+    HapticPulseEffect(bookingsState.hapticPulse)
+
     SyncPollingEffect(
         key = role,
         onInitialSync = {
@@ -63,12 +67,14 @@ internal fun CustomerAppFlow(
             customerHomeViewModel.onTabSelected(CustomerTab.DISCOVER)
             roleManagementViewModel.loadDirectory()
             container.galleryRepository.refreshGallery()
+            bookingsViewModel.checkPendingRatingReminders()
         },
         onPollFast = {
             coroutineScope {
                 launch { container.agendaRepository.refreshAppointments() }
                 launch { container.shopRepository.refreshQueueState() }
             }
+            bookingsViewModel.checkPendingRatingReminders()
         },
         onPollDirectory = {
             container.userRoleRepository.refreshDirectory()

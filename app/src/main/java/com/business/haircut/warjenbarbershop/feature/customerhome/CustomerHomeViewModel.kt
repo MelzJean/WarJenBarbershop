@@ -89,8 +89,8 @@ class CustomerHomeViewModel(
             }
             viewModelScope.launch {
                 shopRepository.leaveWalkInQueue(uid)
-                    .onSuccess { _uiState.update { it.copy(isInWalkInQueue = false, statusMessage = "Left walk-in queue.") } }
-                    .onFailure { _uiState.update { it.copy(statusMessage = "Could not leave the walk-in queue. Please try again.") } }
+                    .onSuccess { _uiState.update { it.copy(isInWalkInQueue = false, statusMessage = "Left walk-in queue.", hapticPulse = com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse(com.business.haircut.warjenbarbershop.core.designsystem.HapticSignal.LIGHT)) } }
+                    .onFailure { _uiState.update { it.copy(statusMessage = "Could not leave the walk-in queue. Please try again.", hapticPulse = com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse(com.business.haircut.warjenbarbershop.core.designsystem.HapticSignal.WARNING)) } }
             }
         } else if (_uiState.value.galleryCuts.isEmpty()) {
             onConfirmJoinQueue("")
@@ -118,7 +118,8 @@ class CustomerHomeViewModel(
                         it.copy(
                             showJoinQueueSheet = false,
                             isInWalkInQueue = true,
-                            statusMessage = "You joined as $name — position $position"
+                            statusMessage = "You joined as $name — position $position",
+                            hapticPulse = com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse(com.business.haircut.warjenbarbershop.core.designsystem.HapticSignal.LIGHT)
                         )
                     }
                 }
@@ -127,7 +128,8 @@ class CustomerHomeViewModel(
                         it.copy(
                             showJoinQueueSheet = false,
                             isInWalkInQueue = false,
-                            statusMessage = "Could not join the walk-in queue. Please try again."
+                            statusMessage = "Could not join the walk-in queue. Please try again.",
+                            hapticPulse = com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse(com.business.haircut.warjenbarbershop.core.designsystem.HapticSignal.WARNING)
                         )
                     }
                 }
