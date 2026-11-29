@@ -25,11 +25,11 @@ Keep `core/` strictly for genuinely shared infrastructure—never a dumping grou
 - **Wiring:** `MainActivity` resolves `ViewModel` instances via `by viewModels { viewModelFactory { initializer { ... } } }` using `appContainer.*` dependencies. Never pass `AppContainer` or `Context` into a `ViewModel`.
 
 ## 3. `core/network/`
-- `BackendConfig`: Holds `useRemoteBackend` flag and endpoint constants (`firebaseApiKey`, `firebaseRtdbUrl`, `gasWebhookUrl`, `sqlApiBaseUrl`, `supabaseAnonKey`, `googleWebClientId`).
+- `BackendConfig`: Holds `useRemoteBackend` flag and endpoint constants (`firebaseApiKey`, `sqlApiBaseUrl`, `supabaseAnonKey`, `googleWebClientId`).
 - `JsonHttpClient`: Lightweight `HttpURLConnection` wrapper running on `Dispatchers.IO` via `withContext(Dispatchers.IO)`, returning `Result<String>` with 10s connect/read timeouts, JSON headers, optional `bearerToken`, and `extraHeaders`. Keep DTO parsing and endpoint paths in `data/remote/`, not here.
 
 ## 4. `core/session/SessionStorage.kt`
-- Wraps `SharedPreferences` (`warjen_staff_session`, `warjen_saved_credentials`) for JWT, `StaffUser`, saved credentials, biometric toggle, favorite barbers, and boolean prefs.
+- Wraps `SharedPreferences` (`warjen_staff_session`, `warjen_saved_credentials`) for the Supabase anonymous UID, AES-GCM encrypted access/refresh tokens, full name, cached `AppRole`, favorite barbers, walkthrough flags, and boolean/string prefs.
 - All writes must run on `Dispatchers.IO` and use `.apply()` (never `.commit()`).
 
 ## 5. `core/platform/`

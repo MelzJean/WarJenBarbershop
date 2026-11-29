@@ -15,9 +15,8 @@ Package root: `com.business.haircut.warjenbarbershop.domain`
 
 ## 2. `domain/model/BarbershopModels.kt`
 - **Immutable `data class`es** with `val` properties and sensible defaults where appropriate:
-  - `StaffUser`, `Appointment`, `ClientProfile`, `LedgerTransaction`, `ShopService`, `LiveQueueState`, `LiveChairState`, `UserDirectoryEntry`, `GalleryCutItem`.
+  - `Appointment`, `ClientProfile`, `LedgerTransaction`, `ShopService`, `LiveQueueState`, `LiveChairState`, `UserDirectoryEntry`, `GalleryCutItem`.
 - **Enums for finite states:**
-  - `StaffRole` (`ADMIN`, `MASTER`, `APPRENTICE`)
   - `AppointmentStatus` (`CONFIRMED`, `IN_CHAIR`, `PAID`, `NO_SHOW`, `CANCELLED`)
   - `PaymentMethod` (`CASH`, `GPAY`, `CARD`)
   - `UserRole(val dbValue: String)` (`ADMIN`, `CO_ADMIN`, `BARBER`, `CUSTOMER`) with `companion object { fun fromDb(value: String): UserRole }` for safe DB string mapping.
@@ -26,10 +25,10 @@ Package root: `com.business.haircut.warjenbarbershop.domain`
 
 ## 3. `domain/repository/BarbershopRepositories.kt`
 - Define clean interfaces consumed by `feature/` ViewModels and implemented in `data/`:
-  - `AuthRepository`, `AgendaRepository`, `ClientRepository`, `FinanceRepository`, `ShopRepository`, `EmailEngineService`, `AdminSettingsRepository`, `UserRoleRepository`, `GalleryRepository`, `SettingsRepository`.
+  - `AgendaRepository`, `ClientRepository`, `FinanceRepository`, `ShopRepository`, `EmailEngineService`, `AdminSettingsRepository`, `UserRoleRepository`, `GalleryRepository`, `SettingsRepository`.
 - **Conventions:**
   - Expose read streams as `val ...: StateFlow<...>`.
-  - Use `suspend fun` for async I/O operations; return `Result<T>` for operations whose failure the UI must display (e.g., `signIn`, `dispatchPayout`, `updateUserRole`, `addCutWithBytes`, `deleteAccountAndData`).
+  - Use `suspend fun` for async I/O operations; return `Result<T>` for operations whose failure the UI must display (e.g., `dispatchPayout`, `updateUserRole`, `addCutWithBytes`, `deleteAccountAndData`).
   - Include `fun clearCache()` on stateful repositories so `AppContainer.clearCaches()` can wipe session data on logout.
 
 ## 4. `domain/query/`
