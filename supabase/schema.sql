@@ -6,7 +6,7 @@ returns boolean
 language sql
 security definer
 stable
-set search_path = public
+set search_path = ''
 as $$
   select exists (
     select 1 from public.user_profiles
@@ -14,6 +14,9 @@ as $$
       and role in ('admin', 'co_admin', 'barber')
   );
 $$;
+
+revoke all on function public.is_shop_staff() from public;
+grant execute on function public.is_shop_staff() to authenticated;
 
 -- 1. user_profiles (anonymous auth UID -> staff/customer role)
 alter table public.user_profiles alter column email drop not null;
@@ -77,6 +80,7 @@ create table if not exists public.shop_queue_entries (
   cut_style text not null default '',
   created_at timestamptz not null default now()
 );
+create unique index if not exists shop_queue_entries_user_id_uidx on public.shop_queue_entries (user_id);
 alter table public.shop_queue_entries enable row level security;
 
 drop policy if exists "Authenticated read shop_queue_entries" on public.shop_queue_entries;

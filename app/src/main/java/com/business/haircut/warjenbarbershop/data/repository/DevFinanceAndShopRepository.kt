@@ -78,12 +78,6 @@ class DevShopRepository(
         if (!open) sqlApiClient?.shopClient?.deleteQueueEntry("")
     }
 
-    override suspend fun updateWaitingCount(delta: Int) {
-        val nextCount = (_queueState.value.waitingCount + delta).coerceAtLeast(0)
-        _queueState.update { it.copy(waitingCount = nextCount) }
-        sqlApiClient?.shopClient?.writeQueueSettings(_queueState.value.isOpen, _queueState.value.estWaitMins)
-    }
-
     override suspend fun joinWalkInQueue(customerName: String, cutStyle: String) {
         val cleanName = customerName.trim().ifBlank { "Walk-In Guest" }
         val now = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
