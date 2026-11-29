@@ -55,8 +55,10 @@ create table if not exists public.shop_queue_settings (
   id text primary key default 'default',
   is_open boolean not null default true,
   est_wait_mins int not null default 15,
+  base_cut_fee numeric(10,2) not null default 80,
   updated_at timestamptz not null default now()
 );
+alter table public.shop_queue_settings add column if not exists base_cut_fee numeric(10,2) not null default 80;
 insert into public.shop_queue_settings (id, is_open, est_wait_mins)
 values ('default', true, 15) on conflict (id) do nothing;
 alter table public.shop_queue_settings enable row level security;

@@ -35,7 +35,7 @@ internal fun hasAdminBackTarget(
 ): Boolean = galleryState.showAddSheet || adminState.showGallery ||
     adminState.showRoleManagement || adminState.stationSettings.showSignOutDialog ||
     adminState.stationSettings.showBufferSheet || adminState.stationSettings.showPinSheet ||
-    adminState.stationSettings.showNfcSheet || adminState.showStationSettings ||
+    adminState.stationSettings.showNfcSheet || adminState.stationSettings.showCutFeeSheet || adminState.showStationSettings ||
     adminState.checkoutSlot != null || adminState.showQueueSheet || adminState.showWalkInSheet ||
     clientsState.selectedHistoryClient != null || clientsState.showAddClientSheet ||
     clientsState.editingClient != null || metricsState.showWithdrawSheet ||
@@ -66,6 +66,7 @@ internal fun AdminFlowBackHandler(
             adminState.stationSettings.showBufferSheet -> adminHomeViewModel.onDismissBufferSheet()
             adminState.stationSettings.showPinSheet -> adminHomeViewModel.onDismissPinSheet()
             adminState.stationSettings.showNfcSheet -> adminHomeViewModel.onDismissNfcSheet()
+            adminState.stationSettings.showCutFeeSheet -> adminHomeViewModel.onDismissCutFeeSheet()
             adminState.showStationSettings -> adminHomeViewModel.onCloseStationSettings()
             adminState.checkoutSlot != null -> adminHomeViewModel.onDismissCheckout()
             adminState.showQueueSheet -> adminHomeViewModel.onDismissQueueSheet()

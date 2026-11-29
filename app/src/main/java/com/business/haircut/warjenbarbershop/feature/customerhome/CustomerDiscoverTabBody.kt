@@ -80,7 +80,7 @@ internal fun CustomerDiscoverTabBody(
                     Text(text = msg, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
                 if (uiState.galleryCuts.isNotEmpty()) {
-                    CustomerDiscoverGalleryRow(uiState.galleryCuts, onGalleryCutClick)
+                    CustomerDiscoverGalleryRow(uiState.galleryCuts, uiState.baseCutFeeText, onGalleryCutClick)
                     Spacer(modifier = Modifier.height(16.dp))
                 }
             }

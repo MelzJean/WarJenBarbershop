@@ -109,8 +109,6 @@ class ShopViewModel(
         }
     }
 
-    fun onSettingsClick() = _uiState.update { it.copy(statusMessage = "Store settings coming soon.") }
-
     fun onEditMenuClick() = _uiState.update { state ->
         state.copy(editingService = state.services.firstOrNull(), statusMessage = null)
     }

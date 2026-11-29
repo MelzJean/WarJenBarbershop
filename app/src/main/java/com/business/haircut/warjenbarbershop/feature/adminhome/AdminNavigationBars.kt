@@ -129,12 +129,3 @@ private fun AdminNavItem(tab: AdminTab, label: String, selected: Boolean, onClic
         )
     }
 }
-
-@Composable
-internal fun TabPlaceholderContent(tab: AdminTab) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-        Text(text = tab.label, color = WarJenColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(text = "${tab.label} view is coming soon.", color = WarJenColors.TextSecondary, fontSize = 13.sp)
-    }
-}

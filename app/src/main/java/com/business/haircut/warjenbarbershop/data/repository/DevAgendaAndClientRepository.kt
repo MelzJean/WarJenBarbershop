@@ -16,7 +16,8 @@ import java.util.Locale
 import java.util.TimeZone
 
 class DevAgendaRepository(
-    private val sqlApiClient: SqlApiClient? = null
+    private val sqlApiClient: SqlApiClient? = null,
+    private val defaultCutFee: () -> Double = { 80.0 }
 ) : AgendaRepository {
 
     private val _appointments = MutableStateFlow<List<Appointment>>(emptyList())
@@ -40,7 +41,7 @@ class DevAgendaRepository(
                     clientId = obj.optString("client_id", ""),
                     clientName = obj.optString("client_name", "Customer"),
                     serviceTitle = obj.optString("service_title", "Barber Cut"),
-                    priceAmount = obj.optDouble("price_amount", 80.0),
+                    priceAmount = obj.optDouble("price_amount", defaultCutFee()).takeIf { !it.isNaN() && it > 0.0 } ?: defaultCutFee(),
                     startTime = start,
                     endTime = end,
                     status = status,

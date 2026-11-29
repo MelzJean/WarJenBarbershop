@@ -12,6 +12,7 @@ import com.business.haircut.warjenbarbershop.domain.repository.AgendaRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ClientRepository
 import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 import com.business.haircut.warjenbarbershop.domain.repository.FinanceRepository
+import com.business.haircut.warjenbarbershop.domain.repository.ShopRepository
 import com.business.haircut.warjenbarbershop.domain.repository.UserRoleRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +30,8 @@ class BookingsViewModel(
     private val adminNotifier: AdminNotifier? = null,
     private val clientRepository: ClientRepository? = null,
     private val userRoleRepository: UserRoleRepository? = null,
-    private val sessionStorage: SessionStorage? = null
+    private val sessionStorage: SessionStorage? = null,
+    private val shopRepository: ShopRepository? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BookingsUiState())
@@ -90,7 +92,8 @@ class BookingsViewModel(
             return
         }
         val initials = barber.split(" ").mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("")
-        val parsedPrice = service.substringAfter("₱", "").ifBlank { service.substringAfter("$", "0.00") }.toDoubleOrNull() ?: 0.0
+        val parsedPrice = service.substringAfter("₱", "").ifBlank { service.substringAfter("$", "") }.toDoubleOrNull()
+        val resolvedPrice = parsedPrice?.takeIf { it > 0.0 } ?: shopRepository?.baseCutFee?.value ?: 80.0
         val isNow = slot.startsWith("Now", ignoreCase = true)
         val shortTime = if (isNow) "Now" else slot.substringAfter("•", slot).trim()
         val scheduledDate = if (isNow) "" else slot.substringBefore("•", "").trim()
@@ -100,18 +103,18 @@ class BookingsViewModel(
             shopName = "📍 WarJen Barbershop", shopAddress = "Get Directions →"
         )
         val cleanTitle = service.substringBefore("•").trim()
-        val priceText = if (parsedPrice > 0.0) String.format(Locale.US, "₱%.2f", parsedPrice) else "Pay at shop"
+        val priceText = String.format(Locale.US, "₱%.2f", resolvedPrice)
         val customerName = sessionStorage?.getSupabaseFullName()?.ifBlank { null } ?: "Customer"
         val customerUid = sessionStorage?.getSupabaseUid().orEmpty()
         viewModelScope.launch {
-            agendaRepository.addWalkIn(customerName, cleanTitle, parsedPrice, shortTime, scheduledDate, resolvedBarberId, customerUid)
+            agendaRepository.addWalkIn(customerName, cleanTitle, resolvedPrice, shortTime, scheduledDate, resolvedBarberId, customerUid)
                 .onSuccess { savedId ->
                     val savedBooking = updated.copy(id = savedId)
                     if (customerUid.isNotBlank()) clientRepository?.ensureClientProfile(customerUid, customerName)
                     else if (clientRepository?.clients?.value?.none { it.name.equals(customerName, ignoreCase = true) } == true) {
                         clientRepository.addClient(customerName, "", cleanTitle)
                     }
-                    if (resolvedBarberId.isNotBlank()) financeRepository.logTransaction(resolvedBarberId, parsedPrice, 0.0, PaymentMethod.CASH)
+                    if (resolvedBarberId.isNotBlank()) financeRepository.logTransaction(resolvedBarberId, resolvedPrice, 0.0, PaymentMethod.CASH)
                     val notifDate = scheduledDate.ifBlank { "Today" }
                     val notifTime = if (isNow) "Now" else shortTime
                     adminNotifier?.notify("New Booking", "$customerName booked a $cleanTitle on $notifDate at $notifTime")

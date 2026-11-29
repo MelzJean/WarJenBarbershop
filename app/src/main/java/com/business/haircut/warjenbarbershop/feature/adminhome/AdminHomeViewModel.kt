@@ -55,8 +55,9 @@ class AdminHomeViewModel(
         val queueFlow = shopRepository?.queueState ?: MutableStateFlow(LiveQueueState(isOpen = false, waitingCount = 0))
         val clockFlow = shopRepository?.clockLogs ?: MutableStateFlow(emptyList())
         val queueEntriesFlow = shopRepository?.queueEntries ?: MutableStateFlow(emptyList())
+        val feeFlow = shopRepository?.baseCutFee ?: MutableStateFlow(80.0)
         combine(
-            combine(agendaRepository.appointments, financeRepository.transactions, queueFlow, staffFilterFlow) { a, t, q, s -> listOf(a, t, q, s) },
+            combine(agendaRepository.appointments, financeRepository.transactions, queueFlow, staffFilterFlow, feeFlow) { a, t, q, s, f -> listOf(a, t, q, s, f) },
             clockFlow,
             queueEntriesFlow
         ) { packed, clockLogs, qEntries ->
@@ -64,6 +65,7 @@ class AdminHomeViewModel(
             @Suppress("UNCHECKED_CAST") val txs = packed[1] as List<LedgerTransaction>
             val queue = packed[2] as LiveQueueState
             @Suppress("UNCHECKED_CAST") val staffFilter = packed[3] as Pair<String, String>?
+            val baseCutFee = packed[4] as Double
 
             val scopedAppts = filterAppointmentsForStaff(appts, staffFilter)
             val activeStaffId = staffFilter?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid().orEmpty()
@@ -75,7 +77,8 @@ class AdminHomeViewModel(
             _uiState.update { state ->
                 val activeDate = if (state.selectedDate == DateFilter.TODAY) today else state.selectedCalendarDate.ifBlank { today }
                 val visible = visibleForDate(scopedAppts, activeDate, today)
-                val syncedSettings = matchingLog?.let { state.stationSettings.copy(availableAsBarber = !it.roleLabel.equals("Manager", ignoreCase = true)) } ?: state.stationSettings
+                val feeText = String.format(Locale.US, "₱%.2f", baseCutFee)
+                val syncedSettings = (matchingLog?.let { state.stationSettings.copy(availableAsBarber = !it.roleLabel.equals("Manager", ignoreCase = true)) } ?: state.stationSettings).copy(baseCutFeeText = feeText)
                 state.copy(
                     revenueText = String.format(Locale.US, "₱%.2f", txs.sumOf { it.grossAmount }),
                     tipsText = String.format(Locale.US, "+₱%.2f cash tips", txs.sumOf { it.tipAmount }),
@@ -119,6 +122,9 @@ class AdminHomeViewModel(
     fun onOpenNfcSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showNfcSheet = true)) }
     fun onDismissNfcSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showNfcSheet = false)) }
     fun onPairNfcDevice(device: String) = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showNfcSheet = false, nfcTerminalLabel = "● Connected ($device)"), statusMessage = "Paired with $device.") }
+    fun onOpenCutFeeSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showCutFeeSheet = true)) }
+    fun onDismissCutFeeSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showCutFeeSheet = false)) }
+    fun onSaveCutFee(rawFee: String) = viewModelScope.launch { station.saveCutFee(rawFee) }
     fun onRequestSignOutDialog() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showSignOutDialog = true)) }
     fun onDismissSignOutDialog() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showSignOutDialog = false)) }
     fun onEndStationShift() = if (!_uiState.value.isClockedIn) _uiState.update { it.copy(statusMessage = "Already clocked out of this station.") } else { onToggleClockInOut(); Unit }
@@ -144,11 +150,10 @@ class AdminHomeViewModel(
     fun onConfirmPayment(slotId: String, tipAmount: Double, method: String) = viewModelScope.launch {
         val target = _uiState.value.slots.filterIsInstance<TimelineSlot.InChair>().firstOrNull { it.id == slotId } ?: return@launch
         val appt = agendaRepository.appointments.value.firstOrNull { it.id == slotId }
-        val clientKey = appt?.clientId?.ifBlank { target.clientName } ?: target.clientName
         val barberId = staffFilterFlow.value?.first?.ifBlank { null } ?: appt?.barberId?.ifBlank { null } ?: sessionStorage?.getSupabaseUid().orEmpty()
         val doneTime = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
         agendaRepository.markPaid(slotId).onSuccess {
-            shopRepository?.leaveWalkInQueue(clientKey)
+            shopRepository?.leaveWalkInQueue(appt?.clientId?.ifBlank { target.clientName } ?: target.clientName)
             if (barberId.isNotBlank()) financeRepository.logTransaction(barberId, target.priceAmount, tipAmount, PaymentMethod.CASH)
             adminNotifier?.notify("Haircut Completed", "${target.clientName} • ₱${String.format(Locale.US, "%.2f", target.priceAmount + tipAmount)} ($method)")
             _uiState.update { it.copy(checkoutSlot = null, statusMessage = "Completed at $doneTime ($method) for ${target.clientName}.", hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
@@ -177,19 +182,15 @@ class AdminHomeViewModel(
     fun refreshAppointments(isUserInitiated: Boolean = false) = viewModelScope.launch {
         if (isUserInitiated) _uiState.update { it.copy(isRefreshing = true) }
         agendaRepository.refreshAppointments()
-        val scoped = filterAppointmentsForStaff(agendaRepository.appointments.value, staffFilterFlow.value)
-        notifierTracker.onAppointmentsRefreshed(scoped, staffFilterFlow.value != null, userRoleRepository?.directory?.value.orEmpty(), sessionStorage?.getSupabaseUid().orEmpty(), sessionStorage?.getSupabaseFullName().orEmpty())
+        notifierTracker.onAppointmentsRefreshed(filterAppointmentsForStaff(agendaRepository.appointments.value, staffFilterFlow.value), staffFilterFlow.value != null, userRoleRepository?.directory?.value.orEmpty(), sessionStorage?.getSupabaseUid().orEmpty(), sessionStorage?.getSupabaseFullName().orEmpty())
         if (isUserInitiated) _uiState.update { it.copy(isRefreshing = false) }
     }
-    suspend fun refreshQueueState() {
-        val repo = shopRepository ?: return
-        repo.refreshQueueState()
-        notifierTracker.onQueueRefreshed(repo.queueEntries.value)
-    }
+    suspend fun refreshQueueState() { shopRepository?.let { it.refreshQueueState(); notifierTracker.onQueueRefreshed(it.queueEntries.value) } }
     fun onConfirmWalkIn(name: String, serviceSummary: String, time: String) = viewModelScope.launch {
         val activeBarberId = staffFilterFlow.value?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid().orEmpty()
         val resolvedCut = serviceSummary.trim().ifBlank { "Barber Cut" }
-        agendaRepository.addWalkIn(name, resolvedCut, 80.0, time, barberId = activeBarberId, clientId = _uiState.value.walkInPrefillClientId.trim()).onSuccess {
+        val fee = shopRepository?.baseCutFee?.value ?: 80.0
+        agendaRepository.addWalkIn(name, resolvedCut, fee, time, barberId = activeBarberId, clientId = _uiState.value.walkInPrefillClientId.trim()).onSuccess {
             if (clientRepository?.clients?.value?.any { it.name.equals(name.trim(), ignoreCase = true) } == false) clientRepository.addClient(name, "", resolvedCut.substringBefore("•").trim())
             _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "", statusMessage = "Added $name at $time.", hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
         }.onFailure { _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "", statusMessage = "Could not add walk-in. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }

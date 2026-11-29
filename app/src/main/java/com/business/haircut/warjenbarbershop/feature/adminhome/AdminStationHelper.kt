@@ -76,6 +76,28 @@ internal class AdminStationHelper(
         }
     }
 
+    suspend fun saveCutFee(rawFee: String) {
+        val fee = rawFee.replace("₱", "").replace("$", "").trim().toDoubleOrNull()
+        if (fee == null || fee <= 0.0) {
+            uiState.update { it.copy(statusMessage = "Enter a valid cut fee.", hapticPulse = HapticPulse(HapticSignal.WARNING)) }
+            return
+        }
+        val formatted = String.format(Locale.US, "₱%.2f", fee)
+        (shopRepository?.updateBaseCutFee(fee) ?: Result.success(Unit))
+            .onSuccess {
+                uiState.update {
+                    it.copy(
+                        stationSettings = it.stationSettings.copy(showCutFeeSheet = false, baseCutFeeText = formatted),
+                        statusMessage = "Cut fee updated to $formatted.",
+                        hapticPulse = HapticPulse(HapticSignal.LIGHT)
+                    )
+                }
+            }
+            .onFailure {
+                uiState.update { it.copy(stationSettings = it.stationSettings.copy(showCutFeeSheet = false), statusMessage = "Could not save cut fee. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) }
+            }
+    }
+
     suspend fun toggleClockInOut() {
         val filter = staffFilterProvider()
         val staffId = activeStaffId()

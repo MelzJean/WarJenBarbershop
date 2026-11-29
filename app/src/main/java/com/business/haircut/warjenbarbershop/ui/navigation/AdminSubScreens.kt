@@ -91,6 +91,9 @@ internal fun AdminStationSettingsSubScreen(
         },
         setupId = container.sessionStorage.getSupabaseUid().orEmpty(),
         isClockedIn = effectiveAdminState.isClockedIn,
-        onEndShiftClick = adminHomeViewModel::onEndStationShift
+        onEndShiftClick = adminHomeViewModel::onEndStationShift,
+        onOpenCutFeeSheet = adminHomeViewModel::onOpenCutFeeSheet,
+        onDismissCutFeeSheet = adminHomeViewModel::onDismissCutFeeSheet,
+        onSaveCutFee = adminHomeViewModel::onSaveCutFee
     )
 }

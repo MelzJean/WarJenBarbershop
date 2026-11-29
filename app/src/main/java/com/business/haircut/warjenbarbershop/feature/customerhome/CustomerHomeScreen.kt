@@ -48,12 +48,8 @@ fun CustomerHomeScreen(
     onRefresh: () -> Unit = {},
     onBarbersClick: () -> Unit = {},
     onGalleryCutClick: (GalleryCutItem) -> Unit = {},
-    bookingsContent: @Composable () -> Unit = {
-        CustomerTabPlaceholder(tab = CustomerTab.BOOKINGS, onSwitchToStaffPortal = onSwitchToStaffPortal)
-    },
-    profileContent: @Composable () -> Unit = {
-        CustomerTabPlaceholder(tab = CustomerTab.PROFILE, onSwitchToStaffPortal = onSwitchToStaffPortal)
-    }
+    bookingsContent: @Composable () -> Unit = {},
+    profileContent: @Composable () -> Unit = {}
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -113,7 +109,7 @@ fun CustomerHomeScreen(
                                     }
                                 }
                                 if (uiState.galleryCuts.isNotEmpty()) {
-                                    CustomerDiscoverGalleryRow(uiState.galleryCuts, onGalleryCutClick)
+                                    CustomerDiscoverGalleryRow(uiState.galleryCuts, uiState.baseCutFeeText, onGalleryCutClick)
                                 }
                                 uiState.statusMessage?.let { msg ->
                                     Text(text = msg, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium)

@@ -38,10 +38,10 @@ class AppContainer(context: Context) {
     private val sqlApiClient = SqlApiClient(httpClient, sessionStorage)
     val supabaseAuthClient = SupabaseAuthClient(httpClient, sessionStorage)
 
-    val agendaRepository: AgendaRepository = DevAgendaRepository(sqlApiClient)
+    val shopRepository: ShopRepository = DevShopRepository(sqlApiClient, sessionStorage)
+    val agendaRepository: AgendaRepository = DevAgendaRepository(sqlApiClient) { shopRepository.baseCutFee.value }
     val clientRepository: ClientRepository = DevClientRepository(sqlApiClient)
     val financeRepository: FinanceRepository = DevFinanceRepository(sqlApiClient)
-    val shopRepository: ShopRepository = DevShopRepository(sqlApiClient, sessionStorage)
     val emailEngineService: EmailEngineService = DevEmailEngineService()
     val settingsRepository: SettingsRepository = AppSettingsRepository(sqlApiClient, sessionStorage, deviceStorageHelper, emailEngineService)
     val adminSettingsRepository: AdminSettingsRepository = AppAdminSettingsRepository(

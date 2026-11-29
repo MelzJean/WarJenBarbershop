@@ -13,6 +13,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
+ * Snapshot parsed from shop_queue_settings and shop_queue_entries.
+ */
+data class RemoteShopSettingsState(
+    val isOpen: Boolean,
+    val estWaitMins: Int,
+    val entries: List<QueueWaitingEntry>,
+    val baseCutFee: Double
+)
+
+/**
  * Supabase PostgREST client for shop_queue_settings, shop_queue_entries, and staff_clock_logs.
  */
 class ShopSqlClient(
@@ -43,6 +53,13 @@ class ShopSqlClient(
         return httpClient.request("$base/shop_queue_settings", "POST", payload, bearer, headers(upsert = true)).map { }
     }
 
+    suspend fun writeBaseCutFee(fee: Double): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = writeBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
+        val payload = JSONObject().put("id", "default").put("base_cut_fee", fee).toString()
+        return httpClient.request("$base/shop_queue_settings", "POST", payload, bearer, headers(upsert = true)).map { }
+    }
+
     suspend fun insertQueueEntry(entry: QueueWaitingEntry): Result<Unit> {
         val base = baseUrl() ?: return Result.success(Unit)
         val bearer = writeBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
@@ -66,7 +83,7 @@ class ShopSqlClient(
         return httpClient.request("$base/shop_queue_entries?$filter", "DELETE", null, bearer, headers()).map { }
     }
 
-    suspend fun readQueueState(): Triple<Boolean, Int, List<QueueWaitingEntry>>? = coroutineScope {
+    suspend fun readQueueState(): RemoteShopSettingsState? = coroutineScope {
         val base = baseUrl() ?: return@coroutineScope null
         val bearer = readBearer() ?: return@coroutineScope null
         val settingsDeferred = async {
@@ -79,6 +96,7 @@ class ShopSqlClient(
         val settingsObj = runCatching { JSONArray(settingsRaw).optJSONObject(0) }.getOrNull()
         val isOpen = settingsObj?.optBoolean("is_open", true) ?: true
         val waitMins = settingsObj?.optInt("est_wait_mins", 15) ?: 15
+        val baseCutFee = settingsObj?.optDouble("base_cut_fee", 80.0)?.takeIf { !it.isNaN() && it > 0.0 } ?: 80.0
 
         val entriesRaw = entriesDeferred.await() ?: "[]"
         val entries = runCatching {
@@ -94,7 +112,7 @@ class ShopSqlClient(
                 )
             }
         }.getOrDefault(emptyList())
-        Triple(isOpen, waitMins, entries)
+        RemoteShopSettingsState(isOpen, waitMins, entries, baseCutFee)
     }
 
     suspend fun writeClockLog(entry: StaffClockLog): Result<Unit> {

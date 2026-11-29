@@ -64,11 +64,15 @@ fun StationSettingsScreen(
     onReplayTour: () -> Unit = {},
     setupId: String = "",
     isClockedIn: Boolean = false,
-    onEndShiftClick: () -> Unit = {}
+    onEndShiftClick: () -> Unit = {},
+    onOpenCutFeeSheet: () -> Unit = {},
+    onDismissCutFeeSheet: () -> Unit = {},
+    onSaveCutFee: (String) -> Unit = {}
 ) {
     if (settings.showBufferSheet) BufferTimeSheet(onSelectBuffer = onSaveBuffer, onDismiss = onDismissBufferSheet)
     if (settings.showPinSheet) ChangeAccessPinSheet(onSavePin = onSavePin, onDismiss = onDismissPinSheet)
     if (settings.showNfcSheet) PairNfcReaderSheet(onPairDevice = onPairNfcDevice, onDismiss = onDismissNfcSheet)
+    if (settings.showCutFeeSheet) EditCutFeeSheet(settings.baseCutFeeText, onSaveFee = onSaveCutFee, onDismiss = onDismissCutFeeSheet)
     if (settings.showSignOutDialog) SignOutStationDialog(onConfirm = onConfirmSignOut, onDismiss = onDismissSignOutDialog)
     BoxWithConstraints(
         modifier = modifier.fillMaxSize().background(WarJenColors.Obsidian).systemBarsPadding(),
@@ -92,7 +96,7 @@ fun StationSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         ChairOperationsGroup(settings, canManageRoles, onToggleAutoNoShows, onToggleAvailableAsBarber, onOpenBufferSheet, onActionClick)
-                        PaymentsAndPayoutsGroup(settings, onToggleDailyStatement, onActionClick)
+                        PaymentsAndPayoutsGroup(settings, canManageRoles, onToggleDailyStatement, onOpenCutFeeSheet, onActionClick)
                     }
                     Column(
                         modifier = Modifier.weight(0.5f).fillMaxHeight().verticalScroll(rememberScrollState()),
@@ -130,7 +134,7 @@ fun StationSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         ChairOperationsGroup(settings, canManageRoles, onToggleAutoNoShows, onToggleAvailableAsBarber, onOpenBufferSheet, onActionClick)
-                    PaymentsAndPayoutsGroup(settings, onToggleDailyStatement, onActionClick)
+                    PaymentsAndPayoutsGroup(settings, canManageRoles, onToggleDailyStatement, onOpenCutFeeSheet, onActionClick)
                     HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet, onOpenNfcSheet)
                     if (canManageRoles) SettingsSectionGroup("TEAM & ROLE ACCESS") { SettingsArrowRow("Role & Staff Access", "Promote barbers or assign Co-Admin", onClick = onOpenRoleManagement) }
                     SettingsAboutSection(onReplayTour = onReplayTour, setupId = setupId)

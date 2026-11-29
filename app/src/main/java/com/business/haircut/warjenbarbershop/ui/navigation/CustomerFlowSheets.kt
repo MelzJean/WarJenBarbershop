@@ -59,7 +59,9 @@ internal fun CustomerFlowSheets(
             initialBarber = draft.initialBarber,
             takenTimesByBarber = draft.takenTimesByBarber,
             availableBarbers = availableBarbers,
-            availableServices = customerState.services.map { "${it.name} • ${it.priceText}" },
+            availableServices = customerState.services.map { "${it.name} • ${it.priceText}" }.ifEmpty {
+                listOf("Barber Cut • ${customerState.baseCutFeeText}")
+            },
             onAuthorizePayment = { service, barber, slot ->
                 val matchedId = roleState.users
                     .firstOrNull { it.fullName.equals(barber, ignoreCase = true) || it.email.equals(barber, ignoreCase = true) }

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class CustomerHomeViewModel(
     private val shopRepository: ShopRepository,
@@ -32,12 +33,16 @@ class CustomerHomeViewModel(
         val apptsFlow = agendaRepository?.appointments ?: MutableStateFlow(emptyList())
         val directoryFlow = userRoleRepository?.directory ?: MutableStateFlow(emptyList())
         combine(
-            combine(shopRepository.queueState, shopRepository.services, searchFlow) { q, s, query -> Triple(q, s, query) },
+            combine(shopRepository.queueState, shopRepository.services, searchFlow, shopRepository.baseCutFee) { q, s, query, fee -> listOf(q, s, query, fee) },
             cutsFlow,
             apptsFlow,
             directoryFlow,
             combine(shopRepository.queueEntries, shopRepository.clockLogs) { qEntries, logs -> qEntries to logs }
-        ) { (queue, services, query), cuts, appts, directory, (queueEntries, clockLogs) ->
+        ) { packed, cuts, appts, directory, (queueEntries, clockLogs) ->
+            val queue = packed[0] as com.business.haircut.warjenbarbershop.domain.model.LiveQueueState
+            @Suppress("UNCHECKED_CAST") val services = packed[1] as List<com.business.haircut.warjenbarbershop.domain.model.ShopService>
+            val query = packed[2] as String
+            val baseCutFee = packed[3] as Double
             val q = query.trim().lowercase()
             val filteredServices = mapAndFilterServices(services, q)
             val filteredBarbers = buildOnlineShopBarbers(directory, clockLogs, appts, q)
@@ -63,7 +68,8 @@ class CustomerHomeViewModel(
                     services = filteredServices,
                     galleryCuts = filteredCuts,
                     notifications = notices,
-                    barbers = filteredBarbers
+                    barbers = filteredBarbers,
+                    baseCutFeeText = String.format(Locale.US, "₱%.2f", baseCutFee)
                 )
             }
         }.launchIn(viewModelScope)

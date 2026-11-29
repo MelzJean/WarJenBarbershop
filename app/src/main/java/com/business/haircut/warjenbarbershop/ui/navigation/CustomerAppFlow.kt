@@ -40,7 +40,7 @@ internal fun CustomerAppFlow(
         CustomerHomeViewModel(container.shopRepository, container.galleryRepository, container.agendaRepository, container.userRoleRepository, container.sessionStorage)
     }
     val bookingsViewModel = flowViewModel {
-        BookingsViewModel(container.agendaRepository, container.financeRepository, container.emailEngineService, container.adminNotifier, container.clientRepository, container.userRoleRepository, container.sessionStorage)
+        BookingsViewModel(container.agendaRepository, container.financeRepository, container.emailEngineService, container.adminNotifier, container.clientRepository, container.userRoleRepository, container.sessionStorage, container.shopRepository)
     }
     val profileViewModel = flowViewModel { ProfileViewModel(container.clientRepository, container.settingsRepository, container.sessionStorage) }
     val roleManagementViewModel = flowViewModel { RoleManagementViewModel(container.userRoleRepository) }

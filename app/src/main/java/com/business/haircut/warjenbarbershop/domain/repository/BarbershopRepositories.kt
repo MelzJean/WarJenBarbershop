@@ -50,9 +50,11 @@ interface ShopRepository {
     val services: StateFlow<List<ShopService>>
     val clockLogs: StateFlow<List<StaffClockLog>>
     val queueEntries: StateFlow<List<QueueWaitingEntry>>
+    val baseCutFee: StateFlow<Double>
     suspend fun refreshQueueState()
     suspend fun toggleWalkInQueue(): Result<Unit>
     suspend fun setQueueOpen(open: Boolean): Result<Unit>
+    suspend fun updateBaseCutFee(fee: Double): Result<Unit> = Result.success(Unit)
     suspend fun joinWalkInQueue(userId: String, customerName: String, cutStyle: String = ""): Result<Unit>
     suspend fun leaveWalkInQueue(identifier: String): Result<Unit>
     suspend fun recordClockToggle(staffId: String, staffName: String, roleLabel: String, timeLabel: String): Result<Boolean>

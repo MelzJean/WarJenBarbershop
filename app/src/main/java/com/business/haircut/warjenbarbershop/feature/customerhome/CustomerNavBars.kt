@@ -104,39 +104,6 @@ private fun CustomerNavItem(tab: CustomerTab, selected: Boolean, onClick: () -> 
 }
 
 @Composable
-internal fun CustomerTabPlaceholder(
-    tab: CustomerTab,
-    onSwitchToStaffPortal: () -> Unit
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(24.dp)
-    ) {
-        Text(text = tab.label, color = WarJenColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(text = "${tab.label} view is coming soon.", color = WarJenColors.TextSecondary, fontSize = 13.sp)
-        if (tab == CustomerTab.PROFILE) {
-            Spacer(modifier = Modifier.height(20.dp))
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(WarJenColors.SurfaceSlate)
-                    .border(1.dp, WarJenColors.BorderHairline, RoundedCornerShape(8.dp))
-                    .clickable(onClick = onSwitchToStaffPortal)
-                    .padding(horizontal = 18.dp, vertical = 10.dp)
-            ) {
-                Text(
-                    text = "Switch to Staff Portal",
-                    color = WarJenColors.AntiqueBrass,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-    }
-}
-
-@Composable
 internal fun RecentCutRebookCard(
     title: String,
     subtitle: String,

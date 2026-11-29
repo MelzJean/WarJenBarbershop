@@ -58,6 +58,7 @@ data class CustomerHomeUiState(
     val showJoinQueueSheet: Boolean = false,
     val isRefreshing: Boolean = false,
     val selectedTab: CustomerTab = CustomerTab.DISCOVER,
+    val baseCutFeeText: String = "₱80.00",
     val statusMessage: String? = null,
     val hapticPulse: HapticPulse? = null
 )

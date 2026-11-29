@@ -41,6 +41,7 @@ import com.business.haircut.warjenbarbershop.feature.gallery.rememberRemoteImage
 @Composable
 internal fun CustomerDiscoverGalleryRow(
     cuts: List<GalleryCutItem>,
+    baseCutFeeText: String,
     onCutClick: (GalleryCutItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -67,6 +68,7 @@ internal fun CustomerDiscoverGalleryRow(
                 DiscoverGallerySection(
                     header = if (showWomens) "WOMEN'S CUT STYLES" else "MEN'S CUT STYLES",
                     cuts = visibleCuts,
+                    baseCutFeeText = baseCutFeeText,
                     cols = cols,
                     onCutClick = onCutClick
                 )
@@ -79,6 +81,7 @@ internal fun CustomerDiscoverGalleryRow(
 private fun DiscoverGallerySection(
     header: String,
     cuts: List<GalleryCutItem>,
+    baseCutFeeText: String,
     cols: Int,
     onCutClick: (GalleryCutItem) -> Unit
 ) {
@@ -92,7 +95,7 @@ private fun DiscoverGallerySection(
     cuts.chunked(cols).forEach { rowItems ->
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             rowItems.forEach { item ->
-                DiscoverCutCard(item = item, onClick = { onCutClick(item) }, modifier = Modifier.weight(1f))
+                DiscoverCutCard(item = item, baseCutFeeText = baseCutFeeText, onClick = { onCutClick(item) }, modifier = Modifier.weight(1f))
             }
             repeat(cols - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
         }
@@ -100,7 +103,7 @@ private fun DiscoverGallerySection(
 }
 
 @Composable
-private fun DiscoverCutCard(item: GalleryCutItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun DiscoverCutCard(item: GalleryCutItem, baseCutFeeText: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val localRes = galleryCutResId(item.imageUrl)
     val bmp = if (localRes == null) rememberRemoteImage(item.imageUrl) else null
     Column(
@@ -124,7 +127,7 @@ private fun DiscoverCutCard(item: GalleryCutItem, onClick: () -> Unit, modifier:
         }
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(item.title, color = WarJenColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${item.category} • ₱80.00", color = WarJenColors.AntiqueBrass, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text("${item.category} • $baseCutFeeText", color = WarJenColors.AntiqueBrass, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

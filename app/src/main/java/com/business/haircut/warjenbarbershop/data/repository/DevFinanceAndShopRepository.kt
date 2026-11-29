@@ -24,26 +24,19 @@ class DevShopRepository(
 ) : ShopRepository {
 
     private val _queueState = MutableStateFlow(
-        LiveQueueState(
-            isOpen = sessionStorage?.loadBooleanPref(KEY_QUEUE_OPEN, false) ?: false,
-            waitingCount = 0,
-            estWaitMins = 15,
-            activeBarbersCount = 0
-        )
+        LiveQueueState(isOpen = sessionStorage?.loadBooleanPref(KEY_QUEUE_OPEN, false) ?: false, waitingCount = 0, estWaitMins = 15, activeBarbersCount = 0)
     )
     override val queueState: StateFlow<LiveQueueState> = _queueState.asStateFlow()
-
     private val _chairState = MutableStateFlow(LiveChairState(chairId = "01", status = "AVAILABLE", clientName = "", startTimestamp = 0L))
     override val chairState: StateFlow<LiveChairState> = _chairState.asStateFlow()
-
     private val _services = MutableStateFlow<List<ShopService>>(emptyList())
     override val services: StateFlow<List<ShopService>> = _services.asStateFlow()
-
     private val _clockLogs = MutableStateFlow(loadPersistedClockLogs(sessionStorage, KEY_CLOCK_LOGS))
     override val clockLogs: StateFlow<List<StaffClockLog>> = _clockLogs.asStateFlow()
-
     private val _queueEntries = MutableStateFlow<List<QueueWaitingEntry>>(emptyList())
     override val queueEntries: StateFlow<List<QueueWaitingEntry>> = _queueEntries.asStateFlow()
+    private val _baseCutFee = MutableStateFlow(sessionStorage?.loadStringPref(KEY_BASE_CUT_FEE, "80.0")?.toDoubleOrNull()?.takeIf { it > 0.0 } ?: 80.0)
+    override val baseCutFee: StateFlow<Double> = _baseCutFee.asStateFlow()
 
     override suspend fun refreshQueueState() = coroutineScope {
         val shopClient = sqlApiClient?.shopClient ?: return@coroutineScope
@@ -57,15 +50,26 @@ class DevShopRepository(
         }
         val activeCount = _clockLogs.value.count { it.isClockedIn }
         if (remote != null) {
-            val (isOpen, waitMins, entries) = remote
-            _queueEntries.value = entries
+            _queueEntries.value = remote.entries
+            _baseCutFee.value = remote.baseCutFee
             _queueState.update {
-                it.copy(isOpen = isOpen, estWaitMins = waitMins, waitingCount = entries.size, activeBarbersCount = activeCount)
+                it.copy(isOpen = remote.isOpen, estWaitMins = remote.estWaitMins, waitingCount = remote.entries.size, activeBarbersCount = activeCount)
             }
-            sessionStorage?.saveBooleanPref(KEY_QUEUE_OPEN, isOpen)
+            sessionStorage?.saveBooleanPref(KEY_QUEUE_OPEN, remote.isOpen)
+            sessionStorage?.saveStringPref(KEY_BASE_CUT_FEE, String.format(Locale.US, "%.2f", remote.baseCutFee))
         } else if (remoteClockLogs != null) {
             _queueState.update { it.copy(activeBarbersCount = activeCount) }
         }
+    }
+
+    override suspend fun updateBaseCutFee(fee: Double): Result<Unit> {
+        if (fee <= 0.0) return Result.failure(IllegalArgumentException("Enter a valid cut fee."))
+        val result = sqlApiClient?.shopClient?.writeBaseCutFee(fee) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            _baseCutFee.value = fee
+            sessionStorage?.saveStringPref(KEY_BASE_CUT_FEE, String.format(Locale.US, "%.2f", fee))
+        }
+        return result
     }
 
     override suspend fun toggleWalkInQueue(): Result<Unit> = setQueueOpen(!_queueState.value.isOpen)
@@ -115,51 +119,37 @@ class DevShopRepository(
         return result
     }
 
-    override suspend fun recordClockToggle(
-        staffId: String,
-        staffName: String,
-        roleLabel: String,
-        timeLabel: String
-    ): Result<Boolean> {
-        val existing = _clockLogs.value.lastOrNull {
-            it.staffId.equals(staffId, ignoreCase = true) || (staffName.isNotBlank() && it.staffName.equals(staffName, ignoreCase = true))
-        }
+    override suspend fun recordClockToggle(staffId: String, staffName: String, roleLabel: String, timeLabel: String): Result<Boolean> {
+        val existing = findClockLog(staffId, staffName)
         val nextClockedIn = !(existing?.isClockedIn ?: false)
-        val updatedEntry = StaffClockLog(
-            staffId = staffId,
-            staffName = staffName,
-            roleLabel = roleLabel,
-            isClockedIn = nextClockedIn,
+        val entry = StaffClockLog(
+            staffId = staffId, staffName = staffName, roleLabel = roleLabel, isClockedIn = nextClockedIn,
             clockInTime = if (nextClockedIn) timeLabel else existing?.clockInTime.orEmpty(),
             clockOutTime = if (!nextClockedIn) timeLabel else existing?.clockOutTime.orEmpty()
         )
-        val result = sqlApiClient?.shopClient?.writeClockLog(updatedEntry) ?: Result.success(Unit)
-        if (result.isFailure) {
-            return Result.failure(result.exceptionOrNull() ?: IllegalStateException("Could not update clock status."))
-        }
-        val nextList = _clockLogs.value.filterNot { it.staffId.equals(staffId, ignoreCase = true) } + updatedEntry
-        _clockLogs.value = nextList
-        _queueState.update { it.copy(activeBarbersCount = nextList.count { log -> log.isClockedIn }) }
-        savePersistedClockLogs(sessionStorage, KEY_CLOCK_LOGS, nextList)
-        return Result.success(nextClockedIn)
+        return persistClockEntry(staffId, entry).map { nextClockedIn }
     }
 
     override suspend fun setStaffBarberMode(staffId: String, staffName: String, isBarber: Boolean): Result<Unit> {
-        val existing = _clockLogs.value.lastOrNull {
-            it.staffId.equals(staffId, ignoreCase = true) || (staffName.isNotBlank() && it.staffName.equals(staffName, ignoreCase = true))
-        }
-        val updatedEntry = StaffClockLog(
-            staffId = staffId,
-            staffName = existing?.staffName?.ifBlank { staffName } ?: staffName,
-            roleLabel = if (isBarber) "Barber" else "Manager",
-            isClockedIn = existing?.isClockedIn ?: false,
-            clockInTime = existing?.clockInTime.orEmpty(),
-            clockOutTime = existing?.clockOutTime.orEmpty()
+        val existing = findClockLog(staffId, staffName)
+        val entry = StaffClockLog(
+            staffId = staffId, staffName = existing?.staffName?.ifBlank { staffName } ?: staffName,
+            roleLabel = if (isBarber) "Barber" else "Manager", isClockedIn = existing?.isClockedIn ?: false,
+            clockInTime = existing?.clockInTime.orEmpty(), clockOutTime = existing?.clockOutTime.orEmpty()
         )
-        val result = sqlApiClient?.shopClient?.writeClockLog(updatedEntry) ?: Result.success(Unit)
+        return persistClockEntry(staffId, entry)
+    }
+
+    private fun findClockLog(staffId: String, staffName: String): StaffClockLog? = _clockLogs.value.lastOrNull {
+        it.staffId.equals(staffId, ignoreCase = true) || (staffName.isNotBlank() && it.staffName.equals(staffName, ignoreCase = true))
+    }
+
+    private suspend fun persistClockEntry(staffId: String, entry: StaffClockLog): Result<Unit> {
+        val result = sqlApiClient?.shopClient?.writeClockLog(entry) ?: Result.success(Unit)
         if (result.isSuccess) {
-            val nextList = _clockLogs.value.filterNot { it.staffId.equals(staffId, ignoreCase = true) } + updatedEntry
+            val nextList = _clockLogs.value.filterNot { it.staffId.equals(staffId, ignoreCase = true) } + entry
             _clockLogs.value = nextList
+            _queueState.update { it.copy(activeBarbersCount = nextList.count { log -> log.isClockedIn }) }
             savePersistedClockLogs(sessionStorage, KEY_CLOCK_LOGS, nextList)
         }
         return result
@@ -183,10 +173,12 @@ class DevShopRepository(
         _services.value = emptyList()
         _queueEntries.value = emptyList()
         _clockLogs.value = emptyList()
+        _baseCutFee.value = 80.0
     }
 
     private companion object {
         const val KEY_QUEUE_OPEN = "walk_in_queue_open"
         const val KEY_CLOCK_LOGS = "staff_clock_logs"
+        const val KEY_BASE_CUT_FEE = "base_cut_fee"
     }
 }

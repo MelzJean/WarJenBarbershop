@@ -36,8 +36,18 @@ internal fun ChairOperationsGroup(
 }
 
 @Composable
-internal fun PaymentsAndPayoutsGroup(s: StationSettingsState, onToggleStatement: () -> Unit, onAction: (String) -> Unit) {
+internal fun PaymentsAndPayoutsGroup(
+    s: StationSettingsState,
+    canManageRoles: Boolean = true,
+    onToggleStatement: () -> Unit,
+    onOpenCutFee: () -> Unit = {},
+    onAction: (String) -> Unit
+) {
     SettingsSectionGroup("PAYMENTS & PAYOUTS") {
+        if (canManageRoles) {
+            SettingsArrowRow("Base Cut Fee", s.baseCutFeeText, onClick = onOpenCutFee)
+            SettingsDivider()
+        }
         SettingsArrowRow("Payout Bank Account", s.payoutBankLabel) {
             onAction("Payouts are currently settled in cash at the shop counter.")
         }
