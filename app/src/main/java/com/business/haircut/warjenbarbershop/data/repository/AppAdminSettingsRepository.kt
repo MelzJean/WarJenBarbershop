@@ -8,7 +8,7 @@ import com.business.haircut.warjenbarbershop.domain.repository.AuthRepository
 import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 
 /**
- * Coordinates Admin Station Settings across Supabase SQL, Firebase RTDB, GAS, and local prefs.
+ * Coordinates Admin Station Settings across Supabase SQL, Firebase RTDB, and local prefs.
  */
 class AppAdminSettingsRepository(
     private val sqlApiClient: SqlApiClient,

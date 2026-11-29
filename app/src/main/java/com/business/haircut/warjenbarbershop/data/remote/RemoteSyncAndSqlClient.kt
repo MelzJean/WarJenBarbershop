@@ -222,15 +222,15 @@ class SqlApiClient(
         httpClient.request("$base/client_profiles?client_id=eq.${Uri.encode(clientId)}", "PATCH", payload, supabaseBearer(), supabaseHeaders())
     }
 
-    suspend fun deleteClientProfile(clientId: String) {
-        val base = baseUrl() ?: return
-        httpClient.request("$base/client_profiles?client_id=eq.${Uri.encode(clientId)}", "DELETE", null, supabaseBearer(), supabaseHeaders())
+    suspend fun deleteClientProfile(clientId: String): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        return httpClient.request("$base/client_profiles?client_id=eq.${Uri.encode(clientId)}", "DELETE", null, supabaseBearer(), supabaseHeaders()).map { }
     }
 
-    suspend fun deleteUserProfileByEmail(email: String) {
-        val base = baseUrl() ?: return
+    suspend fun deleteUserProfileByEmail(email: String): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
         val safeEmail = Uri.encode(email.trim().lowercase())
-        httpClient.request("$base/user_profiles?email=eq.$safeEmail", "DELETE", null, supabaseBearer(), supabaseHeaders())
+        return httpClient.request("$base/user_profiles?email=eq.$safeEmail", "DELETE", null, supabaseBearer(), supabaseHeaders()).map { }
     }
 
     suspend fun deleteUserProfileById(userId: String): Result<String> {

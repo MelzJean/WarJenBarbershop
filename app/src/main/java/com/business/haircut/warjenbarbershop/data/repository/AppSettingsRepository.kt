@@ -45,13 +45,12 @@ class AppSettingsRepository(
     override suspend fun deleteAccountAndData(clientId: String, email: String): Result<Unit> {
         val targetEmail = email.ifBlank { sessionStorage.loadStaff()?.email.orEmpty() }
         val jwtToken = sessionStorage.getJwtToken().orEmpty()
-        sqlApiClient.deleteClientProfile(clientId)
+        sqlApiClient.deleteClientProfile(clientId).getOrElse { return Result.failure(it) }
         if (targetEmail.isNotBlank()) {
-            sqlApiClient.deleteUserProfileByEmail(targetEmail)
-            emailEngineService.sendAccountDeletionNotice(targetEmail)
+            sqlApiClient.deleteUserProfileByEmail(targetEmail).getOrElse { return Result.failure(it) }
         }
         if (jwtToken.isNotBlank()) {
-            authRepository?.deleteAccount(jwtToken)
+            authRepository?.deleteAccount(jwtToken)?.getOrElse { return Result.failure(it) }
         }
         sessionStorage.clear()
         return Result.success(Unit)

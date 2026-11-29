@@ -1,6 +1,6 @@
 ---
 name: data-layer
-description: Standards and patterns for the `data/` package (`data/remote` and `data/repository`) in WarJenBarbershop. Trigger when adding or editing REST clients, Supabase PostgREST/Storage calls, Firebase Auth/RTDB sync, Google Apps Script webhooks, JSON parsing, or `*Repository` implementations.
+description: Standards and patterns for the `data/` package (`data/remote` and `data/repository`) in WarJenBarbershop. Trigger when adding or editing REST clients, Supabase PostgREST/Storage calls, Firebase Auth/RTDB sync, JSON parsing, or `*Repository` implementations.
 ---
 
 # `data/` Layer (Remote Clients & Repositories)

@@ -51,7 +51,7 @@ class DevAuthRepository : AuthRepository {
 }
 
 /**
- * Dev-mode Google Apps Script webhook client (doPost -> GmailApp templates).
+ * No-op email service stub used when external email notifications are disabled.
  */
 class DevEmailEngineService : EmailEngineService {
     override suspend fun sendPinResetCode(email: String, code: String, name: String): Result<Unit> = Result.success(Unit)
