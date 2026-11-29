@@ -76,14 +76,28 @@ class StaffLoginViewModel(
             val generatedEmail = "$firstSlug.$lastSlug.${System.currentTimeMillis() % 10000}@warjen.local"
             val staff = StaffUser("user-${System.currentTimeMillis()}", fullName, generatedEmail, "01", StaffRole.MASTER)
             sessionStorage?.saveSession("", staff)
-            authRepository.restoreSession()
-            val roleResult = userRoleRepository.refreshRoleForEmail(generatedEmail, fullName)
-            if (roleResult.isFailure) {
-                sessionStorage?.clear()
+            val restored = authRepository.restoreSession()
+            if (restored == null) {
+                authRepository.signOut()
+                userRoleRepository.clearRole()
                 _uiState.update {
                     it.copy(
                         isCheckingName = false,
-                        statusMessage = "Supabase sync failed: ${roleResult.exceptionOrNull()?.message ?: "Check user_profiles RLS policy"}"
+                        isSignedIn = false,
+                        statusMessage = "Could not start your session. Please try again."
+                    )
+                }
+                return@launch
+            }
+            val roleResult = userRoleRepository.refreshRoleForEmail(generatedEmail, fullName)
+            if (roleResult.isFailure) {
+                authRepository.signOut()
+                userRoleRepository.clearRole()
+                _uiState.update {
+                    it.copy(
+                        isCheckingName = false,
+                        isSignedIn = false,
+                        statusMessage = "Could not check your role. Please try again."
                     )
                 }
                 return@launch

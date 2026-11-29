@@ -54,8 +54,11 @@ class SessionStorage(context: Context) {
             .putString(KEY_EMAIL, staff.email)
             .putString(KEY_CHAIR, staff.chairNumber)
             .putString(KEY_ROLE, staff.role.name)
-        if (refreshToken.isNotBlank()) {
-            encrypt(refreshToken)?.let { editor.putString(KEY_REFRESH_TOKEN, it) }
+        val encryptedRefresh = if (refreshToken.isNotBlank()) encrypt(refreshToken) else null
+        if (encryptedRefresh != null) {
+            editor.putString(KEY_REFRESH_TOKEN, encryptedRefresh)
+        } else {
+            editor.remove(KEY_REFRESH_TOKEN)
         }
         editor.apply()
     }
@@ -92,8 +95,8 @@ class SessionStorage(context: Context) {
     }
 
     fun loadStaff(): StaffUser? {
-        val id = prefs.getString(KEY_BARBER_ID, null) ?: return null
-        val email = prefs.getString(KEY_EMAIL, null) ?: return null
+        val id = prefs.getString(KEY_BARBER_ID, null)?.takeIf { it.isNotBlank() } ?: return null
+        val email = prefs.getString(KEY_EMAIL, null)?.takeIf { it.isNotBlank() } ?: return null
         val name = prefs.getString(KEY_NAME, "Barber") ?: "Barber"
         val chair = prefs.getString(KEY_CHAIR, "01") ?: "01"
         val roleRaw = prefs.getString(KEY_ROLE, null)?.takeIf { it.isNotBlank() } ?: return null
