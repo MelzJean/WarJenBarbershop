@@ -14,9 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -133,42 +139,46 @@ internal fun SystemAndStaffCard(
     onSignOutClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = "SYSTEM & ACCOUNT",
-            color = WarJenColors.TextSecondary,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.6.sp
+    var showSignOutDialog by remember { mutableStateOf(false) }
+
+    if (showSignOutDialog) {
+        AlertDialog(
+            onDismissRequest = { showSignOutDialog = false },
+            containerColor = WarJenColors.SurfaceSlate,
+            title = { Text("Sign out of this device?", color = WarJenColors.ErrorBorder, fontWeight = FontWeight.Bold) },
+            text = { Text("You’ll enter your name again. Keep your Setup ID if staff access was set up.", color = WarJenColors.TextSecondary, fontSize = 13.sp) },
+            confirmButton = {
+                TextButton(onClick = { showSignOutDialog = false; onSignOutClick() }) {
+                    Text("Sign Out", color = WarJenColors.ErrorBorder, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { showSignOutDialog = false }) { Text("Cancel", color = WarJenColors.TextSecondary) } }
         )
+    }
+
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("SYSTEM & ACCOUNT", color = WarJenColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .background(WarJenColors.SurfaceSlate)
-                .border(1.dp, WarJenColors.BorderHairline, RoundedCornerShape(8.dp))
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                .background(WarJenColors.SurfaceSlate).border(1.dp, WarJenColors.BorderHairline, RoundedCornerShape(8.dp))
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpenSettingsClick),
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenSettingsClick),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "App & Notification Settings", color = WarJenColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(text = "→", color = WarJenColors.TextMuted, fontSize = 16.sp)
+                Text("App & Notification Settings", color = WarJenColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("→", color = WarJenColors.TextMuted, fontSize = 16.sp)
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 1.dp, color = WarJenColors.BorderSubtle)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onSignOutClick),
+                modifier = Modifier.fillMaxWidth().clickable { showSignOutDialog = true },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "Sign Out of WarJen", color = WarJenColors.ErrorBorder, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(text = "→", color = WarJenColors.ErrorBorder, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("Sign out of this device", color = WarJenColors.ErrorBorder, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("→", color = WarJenColors.ErrorBorder, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

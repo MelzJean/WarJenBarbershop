@@ -248,7 +248,9 @@ internal fun AdminRoleFlow(
                     adminHomeViewModel.onTabSelected(AdminTab.AGENDA)
                     showWalkthrough = true
                 },
-                setupId = container.sessionStorage.getSupabaseUid().orEmpty()
+                setupId = container.sessionStorage.getSupabaseUid().orEmpty(),
+                isClockedIn = effectiveAdminState.isClockedIn,
+                onEndShiftClick = adminHomeViewModel::onEndStationShift
             )
         },
         clientsContent = {

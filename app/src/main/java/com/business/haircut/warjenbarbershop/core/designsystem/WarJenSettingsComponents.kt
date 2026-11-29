@@ -257,7 +257,11 @@ fun SettingsAboutSection(
             SettingsDivider()
             SettingsArrowRow(
                 title = "Setup ID",
-                subtitle = if (copiedSetupId) "Copied: $setupId" else "$setupId (tap to copy)",
+                subtitle = if (copiedSetupId) {
+                    "Copied: $setupId"
+                } else {
+                    "Your Setup ID — send this to the shop owner to set up staff access. Tap to copy.\n$setupId"
+                },
                 onClick = {
                     clipboard.setText(AnnotatedString(setupId))
                     copiedSetupId = true

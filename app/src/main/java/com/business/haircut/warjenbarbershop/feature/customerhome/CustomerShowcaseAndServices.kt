@@ -36,7 +36,7 @@ internal fun BarberShowcaseSection(
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = "SELECT A MASTER BARBER",
+            text = "Choose a Barber",
             color = WarJenColors.TextSecondary,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,

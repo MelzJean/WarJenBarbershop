@@ -84,7 +84,7 @@ internal fun RoleSearchBar(
         SearchGlassIcon(tint = WarJenColors.TextMuted, modifier = Modifier.size(16.dp))
         Box(modifier = Modifier.weight(1f)) {
             if (query.isEmpty()) {
-                Text("Search barbers or clients by name or email...", color = WarJenColors.TextMuted, fontSize = 13.sp)
+                Text("Search barbers or customers by name...", color = WarJenColors.TextMuted, fontSize = 13.sp)
             }
             BasicTextField(
                 value = query,
@@ -119,13 +119,17 @@ internal fun UserRoleCard(
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(entry.fullName.ifBlank { entry.email }, color = WarJenColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(modifier = Modifier.height(2.dp))
-                    val chairLabel = entry.assignedChair?.let { "Chair ${it.toString().padStart(2, '0')}" }
-                    val subtitle = when {
-                        entry.email.endsWith("@warjen.local", ignoreCase = true) ->
-                            chairLabel ?: "Registered Member"
-                        chairLabel != null -> "${entry.email} • $chairLabel"
-                        else -> entry.email
+                    val roleLabel = when (entry.role) {
+                        UserRole.ADMIN -> "Admin"
+                        UserRole.CO_ADMIN -> "Co-Admin"
+                        UserRole.BARBER -> "Barber"
+                        UserRole.CUSTOMER -> "Customer"
                     }
+                    val chairLabel = entry.assignedChair?.let { "Chair ${it.toString().padStart(2, '0')}" }
+                    val subtitle = listOfNotNull(
+                        entry.email.takeIf { it.isNotBlank() && !it.endsWith("@warjen.local", ignoreCase = true) },
+                        chairLabel
+                    ).ifEmpty { listOf(roleLabel) }.joinToString(" • ")
                     Text(subtitle, color = WarJenColors.TextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 RoleBadge(entry.role)
@@ -133,7 +137,7 @@ internal fun UserRoleCard(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (entry.role) {
                     UserRole.BARBER -> {
-                        ActionPill("Demote to Client", WarJenColors.TextSecondary, onClick = onDemoteToCustomer, modifier = Modifier.weight(1f))
+                        ActionPill("Move to Customer", WarJenColors.TextSecondary, onClick = onDemoteToCustomer, modifier = Modifier.weight(1f))
                         ActionPill("Delete", WarJenColors.ErrorBorder, onClick = onDeleteUser, modifier = Modifier.weight(0.55f))
                     }
                     UserRole.CO_ADMIN -> {

@@ -108,7 +108,7 @@ fun RoleManagementScreen(
             }
 
             Text(
-                text = "REGISTERED ACCOUNTS (${uiState.filteredUsers.size})",
+                text = "TEAM & CUSTOMERS (${uiState.filteredUsers.size})",
                 color = WarJenColors.TextSecondary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,

@@ -62,7 +62,9 @@ fun StationSettingsScreen(
     onToggleAvailableAsBarber: () -> Unit = {},
     onOpenRoleManagement: () -> Unit = {},
     onReplayTour: () -> Unit = {},
-    setupId: String = ""
+    setupId: String = "",
+    isClockedIn: Boolean = false,
+    onEndShiftClick: () -> Unit = {}
 ) {
     if (settings.showBufferSheet) BufferTimeSheet(onSelectBuffer = onSaveBuffer, onDismiss = onDismissBufferSheet)
     if (settings.showPinSheet) ChangeAccessPinSheet(onSavePin = onSavePin, onDismiss = onDismissPinSheet)
@@ -90,7 +92,7 @@ fun StationSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         ChairOperationsGroup(settings, canManageRoles, onToggleAutoNoShows, onToggleAvailableAsBarber, onOpenBufferSheet, onActionClick)
-                        FinancialLedgerGroup(settings, onToggleDailyStatement, onActionClick)
+                        PaymentsAndPayoutsGroup(settings, onToggleDailyStatement, onActionClick)
                     }
                     Column(
                         modifier = Modifier.weight(0.5f).fillMaxHeight().verticalScroll(rememberScrollState()),
@@ -100,7 +102,7 @@ fun StationSettingsScreen(
                         if (canManageRoles) SettingsSectionGroup("TEAM & ROLE ACCESS") { SettingsArrowRow("Role & Staff Access", "Promote barbers or assign Co-Admin", onClick = onOpenRoleManagement) }
                         SettingsAboutSection(onReplayTour = onReplayTour, setupId = setupId)
                         statusMessage?.let { Text(it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
-                        StationSignOutText(onSignOutClick)
+                        StationSignOutActions(isClockedIn, onEndShiftClick, onSignOutClick)
                     }
                 }
             }
@@ -128,12 +130,12 @@ fun StationSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         ChairOperationsGroup(settings, canManageRoles, onToggleAutoNoShows, onToggleAvailableAsBarber, onOpenBufferSheet, onActionClick)
-                    FinancialLedgerGroup(settings, onToggleDailyStatement, onActionClick)
+                    PaymentsAndPayoutsGroup(settings, onToggleDailyStatement, onActionClick)
                     HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet, onOpenNfcSheet)
                     if (canManageRoles) SettingsSectionGroup("TEAM & ROLE ACCESS") { SettingsArrowRow("Role & Staff Access", "Promote barbers or assign Co-Admin", onClick = onOpenRoleManagement) }
                     SettingsAboutSection(onReplayTour = onReplayTour, setupId = setupId)
                     statusMessage?.let { Text(it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
-                    StationSignOutText(onSignOutClick)
+                    StationSignOutActions(isClockedIn, onEndShiftClick, onSignOutClick)
                     Spacer(modifier = Modifier.height(16.dp))
                 }
                 }
@@ -172,8 +174,8 @@ private fun ChairOperationsGroup(
 }
 
 @Composable
-private fun FinancialLedgerGroup(s: StationSettingsState, onToggleStatement: () -> Unit, onAction: (String) -> Unit) {
-    SettingsSectionGroup("FINANCIAL LEDGER & PAYOUTS") {
+private fun PaymentsAndPayoutsGroup(s: StationSettingsState, onToggleStatement: () -> Unit, onAction: (String) -> Unit) {
+    SettingsSectionGroup("PAYMENTS & PAYOUTS") {
         SettingsArrowRow("Payout Bank Account", s.payoutBankLabel) {
             onAction("Payouts are currently settled in cash at the shop counter.")
         }
@@ -207,10 +209,16 @@ private fun SignOutStationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = WarJenColors.SurfaceSlate,
-        title = { Text("Log Out?", color = WarJenColors.ErrorBorder, fontWeight = FontWeight.Bold) },
-        text = { Text("Are you sure you want to log out?", color = WarJenColors.TextSecondary, fontSize = 13.sp) },
+        title = { Text("Sign out of app?", color = WarJenColors.ErrorBorder, fontWeight = FontWeight.Bold) },
+        text = {
+            Text(
+                "You’ll enter your name again on this device. Keep your Setup ID if staff access was set up.",
+                color = WarJenColors.TextSecondary,
+                fontSize = 13.sp
+            )
+        },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text("Log Out", color = WarJenColors.ErrorBorder, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onConfirm) { Text("Sign Out", color = WarJenColors.ErrorBorder, fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = WarJenColors.TextSecondary) }

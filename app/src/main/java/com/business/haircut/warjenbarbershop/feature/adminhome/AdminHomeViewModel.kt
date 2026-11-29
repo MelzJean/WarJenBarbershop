@@ -176,6 +176,13 @@ class AdminHomeViewModel(
 
     fun onRequestSignOutDialog() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showSignOutDialog = true)) }
     fun onDismissSignOutDialog() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showSignOutDialog = false)) }
+    fun onEndStationShift() {
+        if (!_uiState.value.isClockedIn) {
+            _uiState.update { it.copy(statusMessage = "Already clocked out of this station.") }
+            return
+        }
+        onToggleClockInOut()
+    }
     fun onConfirmStationSignOut(onSignedOut: () -> Unit) = viewModelScope.launch {
         adminSettingsRepository?.signOutChair("01")
         _uiState.update { it.copy(showStationSettings = false, stationSettings = it.stationSettings.copy(showSignOutDialog = false)) }

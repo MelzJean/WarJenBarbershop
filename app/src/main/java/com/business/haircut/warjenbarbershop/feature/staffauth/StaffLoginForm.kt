@@ -96,18 +96,24 @@ internal fun StaffLoginForm(
                     }
                     .padding(12.dp)
             ) {
-                Text("Setup ID (tap to copy)", color = WarJenColors.AntiqueBrass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Setup ID", color = WarJenColors.AntiqueBrass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    "Your Setup ID — send this to the shop owner to set up staff access. Tap to copy.",
+                    color = WarJenColors.TextSecondary,
+                    fontSize = 11.sp
+                )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(uiState.setupId, color = WarJenColors.TextSecondary, fontSize = 11.sp)
+                Text(uiState.setupId, color = WarJenColors.TextPrimary, fontSize = 11.sp)
                 if (copiedSetupId) {
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text("Copied to clipboard.", color = WarJenColors.TextPrimary, fontSize = 11.sp)
+                    Text("Copied to clipboard.", color = WarJenColors.AntiqueBrass, fontSize = 11.sp)
                 }
             }
         } else {
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Setting up the first admin? Enter your name, continue, then copy your Setup ID in Profile → Settings.",
+                text = "Need staff access? Enter your name and continue, then copy your Setup ID in Profile → Settings and send it to the shop owner.",
                 color = WarJenColors.TextMuted,
                 fontSize = 11.sp
             )

@@ -40,7 +40,12 @@ class RoleManagementViewModel(
 
     fun promoteToBarber(user: UserDirectoryEntry) {
         val nextChair = (_uiState.value.users.mapNotNull { it.assignedChair }.maxOrNull() ?: 0) + 1
-        applyRoleChange(user, UserRole.BARBER, nextChair, "${user.fullName} is now a Barber (Chair ${nextChair.toString().padStart(2, '0')}).")
+        applyRoleChange(
+            user,
+            UserRole.BARBER,
+            nextChair,
+            "${user.fullName} is now a Barber (Chair ${nextChair.toString().padStart(2, '0')}). They’ll see this after they refresh or restart the app."
+        )
     }
 
     fun promoteToCoAdmin(user: UserDirectoryEntry) {
@@ -48,11 +53,21 @@ class RoleManagementViewModel(
             _uiState.update { it.copy(statusMessage = "Co-Admin quota is full (1/1). Revoke the current Co-Admin first.") }
             return
         }
-        applyRoleChange(user, UserRole.CO_ADMIN, null, "${user.fullName} is now Co-Admin.")
+        applyRoleChange(
+            user,
+            UserRole.CO_ADMIN,
+            null,
+            "${user.fullName} is now Co-Admin. They’ll see this after they refresh or restart the app."
+        )
     }
 
     fun demoteToCustomer(user: UserDirectoryEntry) {
-        applyRoleChange(user, UserRole.CUSTOMER, null, "${user.fullName} moved to Customer access.")
+        applyRoleChange(
+            user,
+            UserRole.CUSTOMER,
+            null,
+            "${user.fullName} moved to Customer access. They’ll see this after they refresh or restart the app."
+        )
     }
 
     fun deleteUser(user: UserDirectoryEntry) {

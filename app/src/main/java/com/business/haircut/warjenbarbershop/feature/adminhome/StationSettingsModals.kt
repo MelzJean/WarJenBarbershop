@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -158,13 +159,27 @@ internal fun PairNfcReaderSheet(
 }
 
 @Composable
-internal fun StationSignOutText(onClick: () -> Unit) {
-    Text(
-        text = "Log Out",
-        color = WarJenColors.ErrorBorder,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp)
-    )
+internal fun StationSignOutActions(
+    isClockedIn: Boolean,
+    onEndShiftClick: () -> Unit,
+    onSignOutClick: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = if (isClockedIn) "End station shift" else "Shift ended (clocked out)",
+            color = if (isClockedIn) WarJenColors.AntiqueBrass else WarJenColors.TextMuted,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onEndShiftClick).padding(vertical = 8.dp)
+        )
+        Text(
+            text = "Sign out of app",
+            color = WarJenColors.ErrorBorder,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onSignOutClick).padding(vertical = 8.dp)
+        )
+    }
 }
