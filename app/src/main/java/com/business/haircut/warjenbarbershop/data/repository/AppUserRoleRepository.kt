@@ -51,32 +51,6 @@ class AppUserRoleRepository(
         return Result.success(Unit)
     }
 
-    override suspend fun refreshRoleForEmail(email: String, fullName: String): Result<Unit> {
-        val trimmed = email.trim().lowercase()
-        val raw = sqlApiClient.fetchUserProfileByEmail(trimmed)
-        if (raw == null && _currentRole.value != null) return Result.success(Unit)
-        val entry = raw?.takeIf { it.isNotBlank() }?.let { parseEntries(it).firstOrNull() }
-        val resolved = if (entry == null) {
-            if (trimmed.contains("@")) {
-                val displayName = fullName.trim().ifBlank { trimmed.substringBefore("@") }
-                val insertRes = sqlApiClient.insertCustomerProfile(trimmed, displayName)
-                if (insertRes.isFailure) {
-                    return Result.failure(insertRes.exceptionOrNull() ?: IllegalStateException("Could not save user profile."))
-                }
-            }
-            AppRole.Customer
-        } else {
-            when (entry.role) {
-                UserRole.ADMIN, UserRole.CO_ADMIN -> AppRole.Admin
-                UserRole.BARBER -> AppRole.Barber(entry.assignedChair ?: 1, entry.id, entry.fullName)
-                UserRole.CUSTOMER -> AppRole.Customer
-            }
-        }
-        _currentRole.value = resolved
-        sessionStorage?.saveCachedRole(resolved)
-        return Result.success(Unit)
-    }
-
     override suspend fun refreshDirectory() {
         val raw = sqlApiClient.fetchUserDirectory() ?: return
         _directory.value = parseEntries(raw)

@@ -1,19 +1,5 @@
 package com.business.haircut.warjenbarbershop.domain.model
 
-enum class StaffRole {
-    ADMIN,
-    MASTER,
-    APPRENTICE
-}
-
-data class StaffUser(
-    val barberId: String,
-    val name: String,
-    val email: String,
-    val chairNumber: String,
-    val role: StaffRole
-)
-
 enum class AppointmentStatus {
     CONFIRMED,
     IN_CHAIR,
