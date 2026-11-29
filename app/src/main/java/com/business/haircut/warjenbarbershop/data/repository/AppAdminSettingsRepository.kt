@@ -1,18 +1,16 @@
 package com.business.haircut.warjenbarbershop.data.repository
 
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
-import com.business.haircut.warjenbarbershop.data.remote.FirebaseRtdbSyncClient
 import com.business.haircut.warjenbarbershop.data.remote.SqlApiClient
 import com.business.haircut.warjenbarbershop.domain.repository.AdminSettingsRepository
 import com.business.haircut.warjenbarbershop.domain.repository.AuthRepository
 import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 
 /**
- * Coordinates Admin Station Settings across Supabase SQL, Firebase RTDB, and local prefs.
+ * Coordinates Admin Station Settings across Supabase SQL and local prefs.
  */
 class AppAdminSettingsRepository(
     private val sqlApiClient: SqlApiClient,
-    private val rtdbSyncClient: FirebaseRtdbSyncClient,
     private val emailEngineService: EmailEngineService,
     private val authRepository: AuthRepository,
     private val sessionStorage: SessionStorage
@@ -40,7 +38,7 @@ class AppAdminSettingsRepository(
     }
 
     override suspend fun signOutChair(chairId: String) {
-        rtdbSyncClient.writeChairState(chairId, "OFFLINE", "", System.currentTimeMillis())
+        sqlApiClient.shopClient.writeChairState(chairId, "OFFLINE", "", System.currentTimeMillis())
         authRepository.signOut()
     }
 }

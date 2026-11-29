@@ -7,7 +7,6 @@ import com.business.haircut.warjenbarbershop.core.platform.AdminNotifier
 import com.business.haircut.warjenbarbershop.core.platform.DeviceStorageHelper
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.data.remote.FirebaseAuthRepository
-import com.business.haircut.warjenbarbershop.data.remote.FirebaseRtdbSyncClient
 import com.business.haircut.warjenbarbershop.data.remote.RemoteGalleryClient
 import com.business.haircut.warjenbarbershop.data.remote.SqlApiClient
 import com.business.haircut.warjenbarbershop.data.remote.SupabaseAuthClient
@@ -38,7 +37,6 @@ class AppContainer(context: Context) {
     private val httpClient = JsonHttpClient()
     val sessionStorage = SessionStorage(context.applicationContext)
     val deviceStorageHelper = DeviceStorageHelper(context.applicationContext)
-    private val rtdbSyncClient = FirebaseRtdbSyncClient(httpClient, sessionStorage)
     private val sqlApiClient = SqlApiClient(httpClient, sessionStorage)
     val supabaseAuthClient = SupabaseAuthClient(httpClient, sessionStorage)
 
@@ -46,12 +44,11 @@ class AppContainer(context: Context) {
     val agendaRepository: AgendaRepository = DevAgendaRepository(sqlApiClient)
     val clientRepository: ClientRepository = DevClientRepository(sqlApiClient)
     val financeRepository: FinanceRepository = DevFinanceRepository(sqlApiClient)
-    val shopRepository: ShopRepository = DevShopRepository(rtdbSyncClient, sqlApiClient, sessionStorage)
+    val shopRepository: ShopRepository = DevShopRepository(sqlApiClient, sessionStorage)
     val emailEngineService: EmailEngineService = DevEmailEngineService()
     val settingsRepository: SettingsRepository = AppSettingsRepository(sqlApiClient, sessionStorage, deviceStorageHelper, emailEngineService, authRepository)
     val adminSettingsRepository: AdminSettingsRepository = AppAdminSettingsRepository(
         sqlApiClient,
-        rtdbSyncClient,
         emailEngineService,
         authRepository,
         sessionStorage

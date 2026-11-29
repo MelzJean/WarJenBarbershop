@@ -17,6 +17,7 @@ class SqlApiClient(
     private val httpClient: JsonHttpClient,
     private val sessionStorage: SessionStorage
 ) {
+    val shopClient = ShopSqlClient(httpClient, sessionStorage)
     private fun baseUrl(): String? =
         if (BackendConfig.useRemoteBackend && BackendConfig.sqlApiBaseUrl.isNotBlank()) {
             BackendConfig.sqlApiBaseUrl.trimEnd('/')
