@@ -39,11 +39,9 @@ class BookingsViewModel(
             val uid = sessionStorage?.getSupabaseUid().orEmpty()
             val ownedAppts = if (uid.isNotBlank()) appts.filter { it.clientId == uid } else emptyList()
             val active = ownedAppts.lastOrNull {
-                it.status == AppointmentStatus.CONFIRMED ||
-                    it.status == AppointmentStatus.IN_CHAIR ||
-                    (it.status == AppointmentStatus.PAID && it.ratingStars == null)
+                it.status == AppointmentStatus.CONFIRMED || it.status == AppointmentStatus.IN_CHAIR
             }
-            val pastList = ownedAppts.filter { it.status == AppointmentStatus.PAID && it.ratingStars != null }
+            val pastList = ownedAppts.filter { it.status == AppointmentStatus.PAID }
                 .reversed().map { mapPastBookingItem(it, directory) }
             _uiState.update { state ->
                 val mappedUpcoming = active?.let { a -> mapUpcomingBookingItem(a, state.upcoming?.takeIf { it.id == a.id }, directory) }

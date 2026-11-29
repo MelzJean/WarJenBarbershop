@@ -9,9 +9,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import com.business.haircut.warjenbarbershop.core.designsystem.ProvideSpotlightRegistry
 import com.business.haircut.warjenbarbershop.core.designsystem.SpotlightCoachMarkOverlay
 import com.business.haircut.warjenbarbershop.core.di.LocalAppContainer
@@ -33,34 +36,19 @@ internal fun CustomerAppFlow(
 ) {
     val container = LocalAppContainer.current
     val customerHomeViewModel = flowViewModel {
-        CustomerHomeViewModel(
-            container.shopRepository,
-            container.galleryRepository,
-            container.agendaRepository,
-            container.userRoleRepository,
-            container.sessionStorage
-        )
+        CustomerHomeViewModel(container.shopRepository, container.galleryRepository, container.agendaRepository, container.userRoleRepository, container.sessionStorage)
     }
     val bookingsViewModel = flowViewModel {
-        BookingsViewModel(
-            container.agendaRepository,
-            container.financeRepository,
-            container.emailEngineService,
-            container.adminNotifier,
-            container.clientRepository,
-            container.userRoleRepository,
-            container.sessionStorage
-        )
+        BookingsViewModel(container.agendaRepository, container.financeRepository, container.emailEngineService, container.adminNotifier, container.clientRepository, container.userRoleRepository, container.sessionStorage)
     }
-    val profileViewModel = flowViewModel {
-        ProfileViewModel(container.clientRepository, container.settingsRepository, container.sessionStorage)
-    }
+    val profileViewModel = flowViewModel { ProfileViewModel(container.clientRepository, container.settingsRepository, container.sessionStorage) }
     val roleManagementViewModel = flowViewModel { RoleManagementViewModel(container.userRoleRepository) }
 
     val customerState by customerHomeViewModel.uiState.collectAsStateWithLifecycle()
     val bookingsState by bookingsViewModel.uiState.collectAsStateWithLifecycle()
     val profileState by profileViewModel.uiState.collectAsStateWithLifecycle()
     val roleState by roleManagementViewModel.uiState.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val tabHistory = remember { mutableStateListOf<CustomerTab>() }
     var selectedGalleryCut by remember { mutableStateOf<GalleryCutItem?>(null) }
     var showWalkthrough by remember {
@@ -77,8 +65,10 @@ internal fun CustomerAppFlow(
             container.galleryRepository.refreshGallery()
         },
         onPollFast = {
-            container.agendaRepository.refreshAppointments()
-            container.shopRepository.refreshQueueState()
+            coroutineScope {
+                launch { container.agendaRepository.refreshAppointments() }
+                launch { container.shopRepository.refreshQueueState() }
+            }
         },
         onPollDirectory = {
             container.userRoleRepository.refreshDirectory()
@@ -124,6 +114,10 @@ internal fun CustomerAppFlow(
         if (nextTab != customerState.selectedTab) {
             tabHistory.add(customerState.selectedTab)
             customerHomeViewModel.onTabSelected(nextTab)
+            if (nextTab == CustomerTab.BOOKINGS || nextTab == CustomerTab.DISCOVER) {
+                scope.launch { container.agendaRepository.refreshAppointments() }
+                scope.launch { container.shopRepository.refreshQueueState() }
+            }
         }
     }
 

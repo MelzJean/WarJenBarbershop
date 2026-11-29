@@ -13,8 +13,8 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun SyncPollingEffect(
     key: Any?,
-    fastIntervalMs: Long = 15_000L,
-    directoryEveryTicks: Int = 4,
+    fastIntervalMs: Long = 2_000L,
+    directoryEveryTicks: Int = 10,
     onInitialSync: suspend () -> Unit,
     onPollFast: suspend () -> Unit,
     onPollDirectory: suspend () -> Unit

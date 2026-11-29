@@ -8,6 +8,8 @@ import com.business.haircut.warjenbarbershop.domain.model.QueueWaitingEntry
 import com.business.haircut.warjenbarbershop.domain.model.ShopService
 import com.business.haircut.warjenbarbershop.domain.model.StaffClockLog
 import com.business.haircut.warjenbarbershop.domain.repository.ShopRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,10 +45,12 @@ class DevShopRepository(
     private val _queueEntries = MutableStateFlow<List<QueueWaitingEntry>>(emptyList())
     override val queueEntries: StateFlow<List<QueueWaitingEntry>> = _queueEntries.asStateFlow()
 
-    override suspend fun refreshQueueState() {
-        val shopClient = sqlApiClient?.shopClient ?: return
-        val remote = shopClient.readQueueState()
-        val remoteClockLogs = shopClient.readClockLogs()
+    override suspend fun refreshQueueState() = coroutineScope {
+        val shopClient = sqlApiClient?.shopClient ?: return@coroutineScope
+        val queueDeferred = async { shopClient.readQueueState() }
+        val logsDeferred = async { shopClient.readClockLogs() }
+        val remote = queueDeferred.await()
+        val remoteClockLogs = logsDeferred.await()
         if (remoteClockLogs != null) {
             _clockLogs.value = remoteClockLogs
             savePersistedClockLogs(sessionStorage, KEY_CLOCK_LOGS, remoteClockLogs)
@@ -117,7 +121,9 @@ class DevShopRepository(
         roleLabel: String,
         timeLabel: String
     ): Result<Boolean> {
-        val existing = _clockLogs.value.firstOrNull { it.staffId == staffId }
+        val existing = _clockLogs.value.lastOrNull {
+            it.staffId.equals(staffId, ignoreCase = true) || (staffName.isNotBlank() && it.staffName.equals(staffName, ignoreCase = true))
+        }
         val nextClockedIn = !(existing?.isClockedIn ?: false)
         val updatedEntry = StaffClockLog(
             staffId = staffId,
@@ -131,7 +137,7 @@ class DevShopRepository(
         if (result.isFailure) {
             return Result.failure(result.exceptionOrNull() ?: IllegalStateException("Could not update clock status."))
         }
-        val nextList = _clockLogs.value.filterNot { it.staffId == staffId } + updatedEntry
+        val nextList = _clockLogs.value.filterNot { it.staffId.equals(staffId, ignoreCase = true) } + updatedEntry
         _clockLogs.value = nextList
         _queueState.update { it.copy(activeBarbersCount = nextList.count { log -> log.isClockedIn }) }
         savePersistedClockLogs(sessionStorage, KEY_CLOCK_LOGS, nextList)
@@ -139,7 +145,9 @@ class DevShopRepository(
     }
 
     override suspend fun setStaffBarberMode(staffId: String, staffName: String, isBarber: Boolean): Result<Unit> {
-        val existing = _clockLogs.value.firstOrNull { it.staffId == staffId }
+        val existing = _clockLogs.value.lastOrNull {
+            it.staffId.equals(staffId, ignoreCase = true) || (staffName.isNotBlank() && it.staffName.equals(staffName, ignoreCase = true))
+        }
         val updatedEntry = StaffClockLog(
             staffId = staffId,
             staffName = existing?.staffName?.ifBlank { staffName } ?: staffName,
@@ -150,7 +158,7 @@ class DevShopRepository(
         )
         val result = sqlApiClient?.shopClient?.writeClockLog(updatedEntry) ?: Result.success(Unit)
         if (result.isSuccess) {
-            val nextList = _clockLogs.value.filterNot { it.staffId == staffId } + updatedEntry
+            val nextList = _clockLogs.value.filterNot { it.staffId.equals(staffId, ignoreCase = true) } + updatedEntry
             _clockLogs.value = nextList
             savePersistedClockLogs(sessionStorage, KEY_CLOCK_LOGS, nextList)
         }

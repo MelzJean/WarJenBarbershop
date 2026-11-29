@@ -61,20 +61,22 @@ class AdminHomeViewModel(
 
             val scopedAppts = filterAppointmentsForStaff(appts, staffFilter)
             val activeStaffId = staffFilter?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid().orEmpty()
-            val clockedIn = activeStaffId.isNotBlank() && (clockLogs.firstOrNull { it.staffId == activeStaffId }?.isClockedIn == true)
+            val activeStaffName = staffFilter?.second?.ifBlank { null } ?: sessionStorage?.getSupabaseFullName().orEmpty()
+            val matchingLog = clockLogs.lastOrNull { (activeStaffId.isNotBlank() && it.staffId.equals(activeStaffId, ignoreCase = true)) || (activeStaffName.isNotBlank() && it.staffName.equals(activeStaffName, ignoreCase = true)) }
+            val clockedIn = matchingLog?.isClockedIn == true
             val today = todayDateLabel()
             val counts = scopedAppts.filter { it.status != AppointmentStatus.CANCELLED }.groupingBy { it.endTime.ifBlank { today } }.eachCount()
             _uiState.update { state ->
                 val activeDate = if (state.selectedDate == DateFilter.TODAY) today else state.selectedCalendarDate.ifBlank { today }
                 val visible = scopedAppts.filter { it.status != AppointmentStatus.CANCELLED && it.endTime.ifBlank { today } == activeDate }
+                val syncedSettings = matchingLog?.let { state.stationSettings.copy(availableAsBarber = !it.roleLabel.equals("Manager", ignoreCase = true)) } ?: state.stationSettings
                 state.copy(
                     revenueText = String.format(Locale.US, "₱%.2f", txs.sumOf { it.grossAmount }),
                     tipsText = String.format(Locale.US, "+₱%.2f cash tips", txs.sumOf { it.tipAmount }),
-                    completedCuts = visible.count { it.status == AppointmentStatus.PAID },
-                    totalCuts = visible.size,
+                    completedCuts = visible.count { it.status == AppointmentStatus.PAID }, totalCuts = visible.size,
                     progressSubtitle = "${visible.count { it.status == AppointmentStatus.IN_CHAIR }} in chair • ${visible.count { it.status == AppointmentStatus.CONFIRMED }} left",
                     bookingCountsByDate = counts, waitingInLounge = queue.waitingCount, queueEntries = qEntries, isClockedIn = clockedIn,
-                    slots = mapTodayTimelineSlots(visible)
+                    stationSettings = syncedSettings, slots = mapTodayTimelineSlots(visible)
                 )
             }
         }.launchIn(viewModelScope)
@@ -111,14 +113,11 @@ class AdminHomeViewModel(
     fun onSavePin(newPin: String) = viewModelScope.launch { station.savePin(newPin) }
     fun onOpenNfcSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showNfcSheet = true)) }
     fun onDismissNfcSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showNfcSheet = false)) }
-    fun onPairNfcDevice(device: String) = _uiState.update {
-        it.copy(stationSettings = it.stationSettings.copy(showNfcSheet = false, nfcTerminalLabel = "● Connected ($device)"), statusMessage = "Paired with $device.")
-    }
+    fun onPairNfcDevice(device: String) = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showNfcSheet = false, nfcTerminalLabel = "● Connected ($device)"), statusMessage = "Paired with $device.") }
     fun onRequestSignOutDialog() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showSignOutDialog = true)) }
     fun onDismissSignOutDialog() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showSignOutDialog = false)) }
     fun onEndStationShift() {
-        if (!_uiState.value.isClockedIn) _uiState.update { it.copy(statusMessage = "Already clocked out of this station.") }
-        else onToggleClockInOut()
+        if (!_uiState.value.isClockedIn) _uiState.update { it.copy(statusMessage = "Already clocked out of this station.") } else onToggleClockInOut()
     }
     fun onConfirmStationSignOut(onSignedOut: () -> Unit) = viewModelScope.launch {
         adminSettingsRepository?.signOutChair("01")
@@ -146,9 +145,7 @@ class AdminHomeViewModel(
         val target = _uiState.value.slots.filterIsInstance<TimelineSlot.InChair>().firstOrNull { it.id == slotId } ?: return@launch
         val appt = agendaRepository.appointments.value.firstOrNull { it.id == slotId }
         val clientKey = appt?.clientId?.ifBlank { target.clientName } ?: target.clientName
-        val barberId = staffFilterFlow.value?.first?.ifBlank { null }
-            ?: appt?.barberId?.ifBlank { null }
-            ?: sessionStorage?.getSupabaseUid().orEmpty()
+        val barberId = staffFilterFlow.value?.first?.ifBlank { null } ?: appt?.barberId?.ifBlank { null } ?: sessionStorage?.getSupabaseUid().orEmpty()
         val doneTime = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
         agendaRepository.markPaid(slotId).onSuccess {
             shopRepository?.leaveWalkInQueue(clientKey)
@@ -166,9 +163,7 @@ class AdminHomeViewModel(
     }
     fun onSeatQueueEntry(entry: QueueWaitingEntry) = viewModelScope.launch {
         (shopRepository?.leaveWalkInQueue(entry.id) ?: Result.success(Unit)).onSuccess {
-            _uiState.update {
-                it.copy(showQueueSheet = false, selectedTab = AdminTab.AGENDA, showWalkInSheet = true, walkInPrefillName = entry.customerName, walkInPrefillCutStyle = entry.cutStyle, statusMessage = null)
-            }
+            _uiState.update { it.copy(showQueueSheet = false, selectedTab = AdminTab.AGENDA, showWalkInSheet = true, walkInPrefillName = entry.customerName, walkInPrefillCutStyle = entry.cutStyle, walkInPrefillClientId = entry.userId, statusMessage = null) }
         }.onFailure { _uiState.update { it.copy(statusMessage = "Could not seat customer from queue.") } }
     }
     fun onToggleClockInOut() = viewModelScope.launch { station.toggleClockInOut() }
@@ -177,8 +172,8 @@ class AdminHomeViewModel(
     fun onUpdateAppointmentNote(slotId: String, note: String) = viewModelScope.launch {
         agendaRepository.updateAppointmentNote(slotId, note).onFailure { _uiState.update { it.copy(statusMessage = "Could not save note. Please try again.") } }
     }
-    fun onAddWalkInClick(prefillName: String = "") = _uiState.update { it.copy(selectedTab = AdminTab.AGENDA, showWalkInSheet = true, walkInPrefillName = prefillName, walkInPrefillCutStyle = "", statusMessage = null) }
-    fun onDismissWalkIn() = _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "") }
+    fun onAddWalkInClick(prefillName: String = "") = _uiState.update { it.copy(selectedTab = AdminTab.AGENDA, showWalkInSheet = true, walkInPrefillName = prefillName, walkInPrefillCutStyle = "", walkInPrefillClientId = "", statusMessage = null) }
+    fun onDismissWalkIn() = _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "") }
     fun refreshAppointments(isUserInitiated: Boolean = false) = viewModelScope.launch {
         if (isUserInitiated) _uiState.update { it.copy(isRefreshing = true) }
         val previousById = agendaRepository.appointments.value.associateBy { it.id }
@@ -188,11 +183,12 @@ class AdminHomeViewModel(
     }
     fun onConfirmWalkIn(name: String, serviceSummary: String, time: String) = viewModelScope.launch {
         val activeBarberId = staffFilterFlow.value?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid().orEmpty()
+        val targetClientId = _uiState.value.walkInPrefillClientId.trim()
         val resolvedCut = serviceSummary.trim().ifBlank { "Barber Cut" }
-        agendaRepository.addWalkIn(name, resolvedCut, 80.0, time, barberId = activeBarberId).onSuccess {
+        agendaRepository.addWalkIn(name, resolvedCut, 80.0, time, barberId = activeBarberId, clientId = targetClientId).onSuccess {
             val alreadyInClients = clientRepository?.clients?.value?.any { it.name.equals(name.trim(), ignoreCase = true) } ?: true
             if (!alreadyInClients) clientRepository?.addClient(name, "", resolvedCut.substringBefore("•").trim())
-            _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", statusMessage = "Added $name at $time.") }
-        }.onFailure { _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", statusMessage = "Could not add walk-in. Please try again.") } }
+            _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "", statusMessage = "Added $name at $time.") }
+        }.onFailure { _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", walkInPrefillClientId = "", statusMessage = "Could not add walk-in. Please try again.") } }
     }
 }

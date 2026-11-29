@@ -28,7 +28,7 @@ internal fun buildOnlineShopBarbers(
         .filter { it.role != UserRole.CUSTOMER }
         .mapNotNull { user ->
             val displayName = user.fullName.ifBlank { user.email.substringBefore("@") }
-            val matchingLog = clockLogs.firstOrNull {
+            val matchingLog = clockLogs.lastOrNull {
                 it.staffId == user.id || it.staffName.equals(displayName, ignoreCase = true)
             }
             val isOnline = matchingLog?.isClockedIn == true

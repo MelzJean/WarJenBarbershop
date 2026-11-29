@@ -90,6 +90,7 @@ data class AdminHomeUiState(
     val showWalkInSheet: Boolean = false,
     val walkInPrefillName: String = "",
     val walkInPrefillCutStyle: String = "",
+    val walkInPrefillClientId: String = "",
     val checkoutSlot: TimelineSlot.InChair? = null,
     val showStationSettings: Boolean = false,
     val showRoleManagement: Boolean = false,

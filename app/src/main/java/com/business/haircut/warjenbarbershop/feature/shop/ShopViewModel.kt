@@ -36,7 +36,7 @@ class ShopViewModel(
             val roster = if (staffUsers.isNotEmpty()) {
                 staffUsers.mapIndexed { idx, user ->
                     val displayName = user.fullName.ifBlank { user.email.substringBefore("@") }
-                    val log = logs.firstOrNull {
+                    val log = logs.lastOrNull {
                         it.staffId == user.id || it.staffName.equals(displayName, ignoreCase = true)
                     }
                     val chairNum = (user.assignedChair ?: (idx + 1)).toString().padStart(2, '0')

@@ -23,6 +23,7 @@ import com.business.haircut.warjenbarbershop.feature.gallery.GalleryViewModel
 import com.business.haircut.warjenbarbershop.feature.metrics.MetricsViewModel
 import com.business.haircut.warjenbarbershop.feature.roles.RoleManagementViewModel
 import com.business.haircut.warjenbarbershop.feature.shop.ShopViewModel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
@@ -33,29 +34,13 @@ internal fun AdminRoleFlow(
 ) {
     val container = LocalAppContainer.current
     val adminHomeViewModel = flowViewModel {
-        AdminHomeViewModel(
-            container.agendaRepository,
-            container.financeRepository,
-            container.shopRepository,
-            container.adminSettingsRepository,
-            container.adminNotifier,
-            container.clientRepository,
-            container.sessionStorage
-        )
+        AdminHomeViewModel(container.agendaRepository, container.financeRepository, container.shopRepository, container.adminSettingsRepository, container.adminNotifier, container.clientRepository, container.sessionStorage)
     }
     val clientsViewModel = flowViewModel { ClientsViewModel(container.clientRepository, container.agendaRepository) }
     val metricsViewModel = flowViewModel {
-        MetricsViewModel(
-            container.financeRepository,
-            container.emailEngineService,
-            container.agendaRepository,
-            container.shopRepository,
-            container.deviceStorageHelper
-        )
+        MetricsViewModel(container.financeRepository, container.emailEngineService, container.agendaRepository, container.shopRepository, container.deviceStorageHelper)
     }
-    val shopViewModel = flowViewModel {
-        ShopViewModel(container.shopRepository, container.sessionStorage, container.userRoleRepository, container.agendaRepository)
-    }
+    val shopViewModel = flowViewModel { ShopViewModel(container.shopRepository, container.sessionStorage, container.userRoleRepository, container.agendaRepository) }
     val roleManagementViewModel = flowViewModel { RoleManagementViewModel(container.userRoleRepository) }
     val galleryViewModel = flowViewModel { GalleryViewModel(container.galleryRepository) }
 
@@ -89,8 +74,10 @@ internal fun AdminRoleFlow(
             galleryViewModel.loadGallery()
         },
         onPollFast = {
-            adminHomeViewModel.refreshAppointments()
-            container.shopRepository.refreshQueueState()
+            coroutineScope {
+                launch { adminHomeViewModel.refreshAppointments() }
+                launch { container.shopRepository.refreshQueueState() }
+            }
         },
         onPollDirectory = {
             container.userRoleRepository.refreshDirectory()
@@ -117,6 +104,10 @@ internal fun AdminRoleFlow(
         if (nextTab != adminState.selectedTab) {
             tabHistory.add(adminState.selectedTab)
             adminHomeViewModel.onTabSelected(nextTab)
+            if (nextTab == AdminTab.AGENDA || nextTab == AdminTab.SHOP) {
+                scope.launch { adminHomeViewModel.refreshAppointments() }
+                scope.launch { container.shopRepository.refreshQueueState() }
+            }
         }
     }
     val isBarber = role is AppRole.Barber

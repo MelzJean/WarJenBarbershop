@@ -17,6 +17,11 @@ class SessionStorage(context: Context) {
     private val prefs = context.getSharedPreferences("warjen_staff_session", Context.MODE_PRIVATE)
     private val credPrefs = context.getSharedPreferences("warjen_saved_credentials", Context.MODE_PRIVATE)
 
+    @Volatile private var cachedUid: String? = null
+    @Volatile private var cachedAccessToken: String? = null
+    @Volatile private var cachedRefreshToken: String? = null
+    @Volatile private var cachedFullName: String? = null
+
     fun saveLoginCredentials(email: String, password: String) {
         val enc = encrypt(password) ?: return
         credPrefs.edit().putString(KEY_SAVED_EMAIL, email).putString(KEY_SAVED_PASSWORD, enc).apply()
@@ -26,14 +31,22 @@ class SessionStorage(context: Context) {
     fun loadSavedPassword(): String? = credPrefs.getString(KEY_SAVED_PASSWORD, null)?.let(::decrypt)
     fun isBiometricEnabled(): Boolean = credPrefs.getBoolean(KEY_BIOMETRIC_ENABLED, false)
     fun setBiometricEnabled(enabled: Boolean) = credPrefs.edit().putBoolean(KEY_BIOMETRIC_ENABLED, enabled).apply()
-    fun hasCompletedWalkthrough(isStaff: Boolean): Boolean =
-        prefs.getBoolean(if (isStaff) KEY_WALKTHROUGH_STAFF else KEY_WALKTHROUGH_CUSTOMER, false)
+    fun hasCompletedWalkthrough(isStaff: Boolean): Boolean {
+        val key = if (isStaff) KEY_WALKTHROUGH_STAFF else KEY_WALKTHROUGH_CUSTOMER
+        return credPrefs.getBoolean(key, false) || prefs.getBoolean(key, false)
+    }
     fun setWalkthroughCompleted(isStaff: Boolean, completed: Boolean) =
-        prefs.edit().putBoolean(if (isStaff) KEY_WALKTHROUGH_STAFF else KEY_WALKTHROUGH_CUSTOMER, completed).apply()
+        credPrefs.edit().putBoolean(if (isStaff) KEY_WALKTHROUGH_STAFF else KEY_WALKTHROUGH_CUSTOMER, completed).apply()
 
     suspend fun saveSupabaseSession(uid: String, accessToken: String, refreshToken: String, fullName: String) = withContext(Dispatchers.IO) {
+        val cleanUid = uid.trim()
+        val cleanName = fullName.trim()
+        cachedUid = cleanUid.ifBlank { null }
+        cachedAccessToken = accessToken.ifBlank { null }
+        cachedRefreshToken = refreshToken.ifBlank { null }
+        cachedFullName = cleanName.ifBlank { null }
         val editor = prefs.edit().putInt(KEY_SESSION_VERSION, SESSION_VERSION)
-            .putString(KEY_SUPA_UID, uid.trim()).putString(KEY_NAME, fullName.trim())
+            .putString(KEY_SUPA_UID, cleanUid).putString(KEY_NAME, cleanName)
         val encAccess = if (accessToken.isNotBlank()) encrypt(accessToken) else null
         if (encAccess != null) editor.putString(KEY_SUPA_ACCESS_TOKEN, encAccess) else editor.remove(KEY_SUPA_ACCESS_TOKEN)
         val encRefresh = if (refreshToken.isNotBlank()) encrypt(refreshToken) else null
@@ -42,18 +55,19 @@ class SessionStorage(context: Context) {
     }
 
     fun getSupabaseUid(): String? =
-        if (prefs.getInt(KEY_SESSION_VERSION, 0) != SESSION_VERSION) null
-        else prefs.getString(KEY_SUPA_UID, null)?.takeIf { it.isNotBlank() }
+        cachedUid ?: if (prefs.getInt(KEY_SESSION_VERSION, 0) != SESSION_VERSION) null
+        else prefs.getString(KEY_SUPA_UID, null)?.takeIf { it.isNotBlank() }?.also { cachedUid = it }
 
     fun getSupabaseAccessToken(): String? =
-        if (prefs.getInt(KEY_SESSION_VERSION, 0) != SESSION_VERSION) null
-        else prefs.getString(KEY_SUPA_ACCESS_TOKEN, null)?.takeIf { it.isNotBlank() }?.let(::decrypt)
+        cachedAccessToken ?: if (prefs.getInt(KEY_SESSION_VERSION, 0) != SESSION_VERSION) null
+        else prefs.getString(KEY_SUPA_ACCESS_TOKEN, null)?.takeIf { it.isNotBlank() }?.let(::decrypt)?.also { cachedAccessToken = it }
 
     fun getSupabaseRefreshToken(): String? =
-        if (prefs.getInt(KEY_SESSION_VERSION, 0) != SESSION_VERSION) null
-        else prefs.getString(KEY_SUPA_REFRESH_TOKEN, null)?.takeIf { it.isNotBlank() }?.let(::decrypt)
+        cachedRefreshToken ?: if (prefs.getInt(KEY_SESSION_VERSION, 0) != SESSION_VERSION) null
+        else prefs.getString(KEY_SUPA_REFRESH_TOKEN, null)?.takeIf { it.isNotBlank() }?.let(::decrypt)?.also { cachedRefreshToken = it }
 
-    fun getSupabaseFullName(): String? = prefs.getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }
+    fun getSupabaseFullName(): String? =
+        cachedFullName ?: prefs.getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }?.also { cachedFullName = it }
 
     fun saveCachedRole(role: AppRole) {
         val editor = prefs.edit()
@@ -79,7 +93,13 @@ class SessionStorage(context: Context) {
             .remove(KEY_CACHED_ROLE_UID).remove(KEY_CACHED_ROLE_NAME).apply()
     }
 
-    suspend fun clear() = withContext(Dispatchers.IO) { prefs.edit().clear().apply() }
+    suspend fun clear() = withContext(Dispatchers.IO) {
+        cachedUid = null
+        cachedAccessToken = null
+        cachedRefreshToken = null
+        cachedFullName = null
+        prefs.edit().clear().apply()
+    }
     fun loadFavoriteBarbers(): Set<String> = prefs.getStringSet(KEY_FAVORITES, setOf("sb-1", "sb-2")) ?: setOf("sb-1", "sb-2")
     suspend fun saveFavoriteBarbers(ids: Set<String>) = withContext(Dispatchers.IO) { prefs.edit().putStringSet(KEY_FAVORITES, ids).apply() }
     fun loadBooleanPref(key: String, default: Boolean): Boolean = prefs.getBoolean(key, default)

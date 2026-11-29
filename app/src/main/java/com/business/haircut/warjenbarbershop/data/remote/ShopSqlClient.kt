@@ -7,6 +7,8 @@ import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.domain.model.QueueWaitingEntry
 import com.business.haircut.warjenbarbershop.domain.model.StaffClockLog
 import com.business.haircut.warjenbarbershop.domain.model.formatTo12Hour
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -64,15 +66,21 @@ class ShopSqlClient(
         return httpClient.request("$base/shop_queue_entries?$filter", "DELETE", null, bearer, headers()).map { }
     }
 
-    suspend fun readQueueState(): Triple<Boolean, Int, List<QueueWaitingEntry>>? {
-        val base = baseUrl() ?: return null
-        val bearer = readBearer() ?: return null
-        val settingsRaw = httpClient.request("$base/shop_queue_settings?id=eq.default&select=*", "GET", null, bearer, headers()).getOrNull() ?: return null
+    suspend fun readQueueState(): Triple<Boolean, Int, List<QueueWaitingEntry>>? = coroutineScope {
+        val base = baseUrl() ?: return@coroutineScope null
+        val bearer = readBearer() ?: return@coroutineScope null
+        val settingsDeferred = async {
+            httpClient.request("$base/shop_queue_settings?id=eq.default&select=*", "GET", null, bearer, headers()).getOrNull()
+        }
+        val entriesDeferred = async {
+            httpClient.request("$base/shop_queue_entries?select=*&order=created_at.asc", "GET", null, bearer, headers()).getOrNull()
+        }
+        val settingsRaw = settingsDeferred.await() ?: return@coroutineScope null
         val settingsObj = runCatching { JSONArray(settingsRaw).optJSONObject(0) }.getOrNull()
         val isOpen = settingsObj?.optBoolean("is_open", true) ?: true
         val waitMins = settingsObj?.optInt("est_wait_mins", 15) ?: 15
 
-        val entriesRaw = httpClient.request("$base/shop_queue_entries?select=*&order=created_at.asc", "GET", null, bearer, headers()).getOrNull() ?: "[]"
+        val entriesRaw = entriesDeferred.await() ?: "[]"
         val entries = runCatching {
             val arr = JSONArray(entriesRaw)
             List(arr.length()) { idx ->
@@ -86,7 +94,7 @@ class ShopSqlClient(
                 )
             }
         }.getOrDefault(emptyList())
-        return Triple(isOpen, waitMins, entries)
+        Triple(isOpen, waitMins, entries)
     }
 
     suspend fun writeClockLog(entry: StaffClockLog): Result<Unit> {
@@ -95,6 +103,20 @@ class ShopSqlClient(
         val payload = JSONObject().put("staff_id", entry.staffId).put("staff_name", entry.staffName)
             .put("role_label", entry.roleLabel).put("is_clocked_in", entry.isClockedIn)
             .put("clock_in_time", entry.clockInTime).put("clock_out_time", entry.clockOutTime).toString()
+        val patchHeaders = buildMap {
+            if (BackendConfig.supabaseAnonKey.isNotBlank()) put("apikey", BackendConfig.supabaseAnonKey)
+            put("Prefer", "return=representation")
+        }
+        val patchResult = httpClient.request(
+            "$base/staff_clock_logs?staff_id=eq.${Uri.encode(entry.staffId)}",
+            "PATCH",
+            payload,
+            bearer,
+            patchHeaders
+        )
+        if (patchResult.isFailure) return patchResult.map { }
+        val updatedRows = patchResult.getOrNull()?.trim().orEmpty()
+        if (updatedRows.startsWith("[") && updatedRows != "[]") return Result.success(Unit)
         return httpClient.request("$base/staff_clock_logs", "POST", payload, bearer, headers(upsert = true)).map { }
     }
 
@@ -104,17 +126,21 @@ class ShopSqlClient(
         val raw = httpClient.request("$base/staff_clock_logs?select=*", "GET", null, bearer, headers()).getOrNull() ?: return null
         return runCatching {
             val arr = JSONArray(raw)
-            List(arr.length()) { idx ->
+            val byStaff = linkedMapOf<String, StaffClockLog>()
+            for (idx in 0 until arr.length()) {
                 val o = arr.getJSONObject(idx)
-                StaffClockLog(
-                    staffId = o.optString("staff_id"),
-                    staffName = o.optString("staff_name", ""),
+                val log = StaffClockLog(
+                    staffId = o.optString("staff_id").trim(),
+                    staffName = o.optString("staff_name", "").trim(),
                     roleLabel = o.optString("role_label", ""),
                     isClockedIn = o.optBoolean("is_clocked_in", false),
                     clockInTime = formatTo12Hour(o.optString("clock_in_time", "")),
                     clockOutTime = formatTo12Hour(o.optString("clock_out_time", ""))
                 )
+                val key = log.staffId.lowercase().ifBlank { log.staffName.lowercase() }
+                if (key.isNotBlank()) byStaff[key] = log
             }
+            byStaff.values.toList()
         }.getOrNull()
     }
 
