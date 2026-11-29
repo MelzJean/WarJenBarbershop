@@ -21,7 +21,7 @@ Package root: `com.business.haircut.warjenbarbershop.domain`
   - `PaymentMethod` (`CASH`)
   - `UserRole(val dbValue: String)` (`ADMIN`, `CO_ADMIN`, `BARBER`, `CUSTOMER`) with `companion object { fun fromDb(value: String): UserRole }` for safe DB string mapping.
 - **Sealed hierarchy for app routing:**
-  - `sealed interface AppRole` (`Admin`, `data class Barber(val chairNumber: Int = 1)`, `Customer`).
+  - `sealed interface AppRole` (`Admin`, `data class Barber(val chairNumber: Int = 1, val userId: String = "", val barberName: String = "")`, `Customer`).
 
 ## 3. `domain/repository/BarbershopRepositories.kt`
 - Define clean interfaces consumed by `feature/` ViewModels and implemented in `data/`:
