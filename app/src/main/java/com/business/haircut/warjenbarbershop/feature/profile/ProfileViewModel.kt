@@ -62,8 +62,11 @@ class ProfileViewModel(
     fun onToggleSmsUpdates() {
         val uid = customerClientId.takeIf { it.isNotBlank() } ?: return
         val next = !_uiState.value.settings.smsUpdates
-        _uiState.update { it.copy(settings = it.settings.copy(smsUpdates = next)) }
-        viewModelScope.launch { settingsRepository?.updateSmsAlerts(uid, next) }
+        viewModelScope.launch {
+            settingsRepository?.updateSmsAlerts(uid, next)
+                ?.onSuccess { _uiState.update { it.copy(settings = it.settings.copy(smsUpdates = next), statusMessage = null) } }
+                ?.onFailure { _uiState.update { it.copy(statusMessage = "Could not update SMS alerts. Please try again.") } }
+        }
     }
 
     fun onToggleQueueAlerts() {
@@ -87,13 +90,18 @@ class ProfileViewModel(
     fun onToggleFormulaSharing() {
         val uid = customerClientId.takeIf { it.isNotBlank() } ?: return
         val next = !_uiState.value.settings.isFormulaPublic
-        _uiState.update {
-            it.copy(
-                settings = it.settings.copy(isFormulaPublic = next),
-                statusMessage = if (next) "Cut formula visible to all shop barbers." else "Cut formula restricted to your chair."
-            )
+        viewModelScope.launch {
+            settingsRepository?.updateFormulaSharing(uid, next)
+                ?.onSuccess {
+                    _uiState.update {
+                        it.copy(
+                            settings = it.settings.copy(isFormulaPublic = next),
+                            statusMessage = if (next) "Cut formula visible to all shop barbers." else "Cut formula restricted to your chair."
+                        )
+                    }
+                }
+                ?.onFailure { _uiState.update { it.copy(statusMessage = "Could not update formula sharing. Please try again.") } }
         }
-        viewModelScope.launch { settingsRepository?.updateFormulaSharing(uid, next) }
     }
 
     fun onRequestClearCache() = _uiState.update { it.copy(settings = it.settings.copy(showClearCacheDialog = true)) }
@@ -154,9 +162,16 @@ class ProfileViewModel(
             _uiState.update { it.copy(showFormulaSheet = false, statusMessage = "Could not save cut formula. Please try again.") }
             return
         }
-        viewModelScope.launch { clientRepository.updateCutFormula(uid, "$finalTitle • $finalNote") }
-        _uiState.update {
-            it.copy(formulaTitle = finalTitle, formulaNote = finalNote, showFormulaSheet = false, statusMessage = "Cut formula synced.")
+        viewModelScope.launch {
+            clientRepository.updateCutFormula(uid, "$finalTitle • $finalNote")
+                .onSuccess {
+                    _uiState.update {
+                        it.copy(formulaTitle = finalTitle, formulaNote = finalNote, showFormulaSheet = false, statusMessage = "Cut formula synced.")
+                    }
+                }
+                .onFailure {
+                    _uiState.update { it.copy(showFormulaSheet = false, statusMessage = "Could not save cut formula. Please try again.") }
+                }
         }
     }
 

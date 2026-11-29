@@ -103,8 +103,13 @@ class ShopViewModel(
     fun onToggleWalkIns() {
         viewModelScope.launch {
             shopRepository.toggleWalkInQueue()
-            val open = shopRepository.queueState.value.isOpen
-            _uiState.update { it.copy(statusMessage = if (open) "Walk-in queue opened." else "Walk-in queue closed.") }
+                .onSuccess {
+                    val open = shopRepository.queueState.value.isOpen
+                    _uiState.update { it.copy(statusMessage = if (open) "Walk-in queue opened." else "Walk-in queue closed.") }
+                }
+                .onFailure {
+                    _uiState.update { it.copy(statusMessage = "Could not update walk-in queue. Please try again.") }
+                }
         }
     }
 

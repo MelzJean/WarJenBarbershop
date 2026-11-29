@@ -14,13 +14,11 @@ class AppAdminSettingsRepository(
     private val sessionStorage: SessionStorage
 ) : AdminSettingsRepository {
 
-    override suspend fun updateSanitizeBuffer(barberId: String, bufferMins: Int) {
+    override suspend fun updateSanitizeBuffer(barberId: String, bufferMins: Int): Result<Unit> =
         sqlApiClient.patchStaffUser(barberId, mapOf("buffer_mins" to bufferMins))
-    }
 
-    override suspend fun updateAutoNoShow(barberId: String, enabled: Boolean) {
+    override suspend fun updateAutoNoShow(barberId: String, enabled: Boolean): Result<Unit> =
         sqlApiClient.patchStaffUser(barberId, mapOf("auto_noshow_enabled" to enabled))
-    }
 
     override suspend fun toggleDailyReport(barberId: String, enabled: Boolean) {
         emailEngineService.toggleDailyReport(barberId, enabled)

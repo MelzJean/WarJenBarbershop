@@ -120,5 +120,6 @@ data class QueueWaitingEntry(
     val id: String,
     val customerName: String,
     val joinedAt: String,
-    val cutStyle: String = ""
+    val cutStyle: String = "",
+    val userId: String = ""
 )

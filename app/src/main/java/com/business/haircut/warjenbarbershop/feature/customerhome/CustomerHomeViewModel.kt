@@ -124,9 +124,9 @@ class CustomerHomeViewModel(
                     )
                 )
             }
-            val customerName = currentCustomerName()
-            val isCustomerInQueue = queue.isOpen && queueEntries.any {
-                it.customerName.equals(customerName, ignoreCase = true)
+            val customerUid = sessionStorage?.getSupabaseUid().orEmpty()
+            val isCustomerInQueue = queue.isOpen && customerUid.isNotBlank() && queueEntries.any {
+                it.userId == customerUid
             }
             _uiState.update { state ->
                 state.copy(
@@ -151,14 +151,21 @@ class CustomerHomeViewModel(
     fun onTabSelected(tab: CustomerTab) = _uiState.update { it.copy(selectedTab = tab, statusMessage = null) }
 
     private fun currentCustomerName(): String =
-        sessionStorage?.getSupabaseFullName()?.ifBlank { null } ?: "Walk-In Guest"
+        sessionStorage?.getSupabaseFullName()?.ifBlank { null } ?: "Customer"
 
     fun onToggleWalkInQueue() {
         val currentlyJoined = _uiState.value.isInWalkInQueue
         if (currentlyJoined) {
-            val name = currentCustomerName()
-            _uiState.update { it.copy(isInWalkInQueue = false, statusMessage = "Left walk-in queue.") }
-            viewModelScope.launch { shopRepository.leaveWalkInQueue(name) }
+            val uid = sessionStorage?.getSupabaseUid().orEmpty()
+            if (uid.isBlank()) {
+                _uiState.update { it.copy(statusMessage = "Could not verify your account. Please try again.") }
+                return
+            }
+            viewModelScope.launch {
+                shopRepository.leaveWalkInQueue(uid)
+                    .onSuccess { _uiState.update { it.copy(isInWalkInQueue = false, statusMessage = "Left walk-in queue.") } }
+                    .onFailure { _uiState.update { it.copy(statusMessage = "Could not leave the walk-in queue. Please try again.") } }
+            }
         } else if (_uiState.value.galleryCuts.isEmpty()) {
             onConfirmJoinQueue("")
         } else {
@@ -169,25 +176,44 @@ class CustomerHomeViewModel(
     fun onDismissJoinQueue() = _uiState.update { it.copy(showJoinQueueSheet = false) }
 
     fun onConfirmJoinQueue(cutStyle: String) {
+        val uid = sessionStorage?.getSupabaseUid().orEmpty()
+        if (uid.isBlank()) {
+            _uiState.update { it.copy(showJoinQueueSheet = false, statusMessage = "Could not verify your account. Please try again.") }
+            return
+        }
         val name = currentCustomerName()
         val cleanStyle = cutStyle.trim()
-        val styleNote = if (cleanStyle.isNotBlank()) " ($cleanStyle)" else ""
-        _uiState.update {
-            it.copy(
-                showJoinQueueSheet = false,
-                isInWalkInQueue = true,
-                statusMessage = "Joined walk-in queue as $name$styleNote."
-            )
+        viewModelScope.launch {
+            shopRepository.joinWalkInQueue(uid, name, cleanStyle)
+                .onSuccess {
+                    val entries = shopRepository.queueEntries.value
+                    val position = (entries.indexOfFirst { it.userId == uid }.takeIf { it >= 0 } ?: (entries.size - 1).coerceAtLeast(0)) + 1
+                    _uiState.update {
+                        it.copy(
+                            showJoinQueueSheet = false,
+                            isInWalkInQueue = true,
+                            statusMessage = "You joined as $name — position $position"
+                        )
+                    }
+                }
+                .onFailure {
+                    _uiState.update {
+                        it.copy(
+                            showJoinQueueSheet = false,
+                            isInWalkInQueue = false,
+                            statusMessage = "Could not join the walk-in queue. Please try again."
+                        )
+                    }
+                }
         }
-        viewModelScope.launch { shopRepository.joinWalkInQueue(name, cleanStyle) }
     }
 
     fun leaveWalkInQueueIfJoined() {
-        if (!_uiState.value.isInWalkInQueue) return
-        val name = currentCustomerName()
-        _uiState.update { it.copy(isInWalkInQueue = false) }
+        val uid = sessionStorage?.getSupabaseUid().orEmpty()
+        if (!_uiState.value.isInWalkInQueue || uid.isBlank()) return
         viewModelScope.launch {
-            shopRepository.leaveWalkInQueue(name)
+            shopRepository.leaveWalkInQueue(uid)
+                .onSuccess { _uiState.update { it.copy(isInWalkInQueue = false) } }
         }
     }
 

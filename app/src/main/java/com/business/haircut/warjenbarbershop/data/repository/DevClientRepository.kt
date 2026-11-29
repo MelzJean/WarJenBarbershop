@@ -56,13 +56,15 @@ class DevClientRepository(
             lastSeenLabel = "Today",
             isVip = false
         )
-        _clients.update { listOf(created) + it.filterNot { c -> c.clientId == cleanId } }
-        sqlApiClient?.insertClientProfile(created)
+        val result = sqlApiClient?.insertClientProfile(created) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            _clients.update { listOf(created) + it.filterNot { c -> c.clientId == cleanId } }
+        }
     }
 
-    override suspend fun addClient(name: String, phone: String, cutFormula: String) {
+    override suspend fun addClient(name: String, phone: String, cutFormula: String): Result<Unit> {
         val cleanName = name.trim()
-        if (cleanName.isBlank()) return
+        if (cleanName.isBlank()) return Result.failure(IllegalArgumentException("Name is required."))
         val profile = ClientProfile(
             clientId = "c-${System.currentTimeMillis()}",
             initials = initialsFor(cleanName),
@@ -75,15 +77,21 @@ class DevClientRepository(
             lastSeenLabel = "Just added",
             isVip = false
         )
-        _clients.update { listOf(profile) + it }
-        sqlApiClient?.insertClientProfile(profile)
+        val result = sqlApiClient?.insertClientProfile(profile) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            _clients.update { listOf(profile) + it }
+        }
+        return result
     }
 
-    override suspend fun updateCutFormula(clientId: String, formula: String) {
-        _clients.update { list ->
-            list.map { c -> if (c.clientId == clientId) c.copy(cutFormula = formula) else c }
+    override suspend fun updateCutFormula(clientId: String, formula: String): Result<Unit> {
+        val result = sqlApiClient?.updateClientFormula(clientId, formula) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            _clients.update { list ->
+                list.map { c -> if (c.clientId == clientId) c.copy(cutFormula = formula) else c }
+            }
         }
-        sqlApiClient?.updateClientFormula(clientId, formula)
+        return result
     }
 
     override fun clearCache() {

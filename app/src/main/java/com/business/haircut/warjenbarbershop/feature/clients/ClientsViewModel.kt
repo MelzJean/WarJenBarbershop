@@ -99,7 +99,8 @@ class ClientsViewModel(
         }
         viewModelScope.launch {
             clientRepository.addClient(name, phone, cutFormula)
-            _uiState.update { it.copy(showAddClientSheet = false, statusMessage = "${name.trim()} added to clients.") }
+                .onSuccess { _uiState.update { it.copy(showAddClientSheet = false, statusMessage = "${name.trim()} added to clients.") } }
+                .onFailure { _uiState.update { it.copy(showAddClientSheet = false, statusMessage = "Could not add client. Please try again.") } }
         }
     }
 
@@ -141,7 +142,8 @@ class ClientsViewModel(
         }
         viewModelScope.launch {
             clientRepository.updateCutFormula(clientId, updatedFormula)
-            _uiState.update { it.copy(editingClient = null, statusMessage = "Cut formula updated.") }
+                .onSuccess { _uiState.update { it.copy(editingClient = null, statusMessage = "Cut formula updated.") } }
+                .onFailure { _uiState.update { it.copy(editingClient = null, statusMessage = "Could not update cut formula. Please try again.") } }
         }
     }
 

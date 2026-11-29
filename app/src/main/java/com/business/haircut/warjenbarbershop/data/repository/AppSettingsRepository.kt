@@ -16,9 +16,10 @@ class AppSettingsRepository(
     private val emailEngineService: EmailEngineService
 ) : SettingsRepository {
 
-    override suspend fun updateSmsAlerts(clientId: String, enabled: Boolean) {
-        sessionStorage.saveBooleanPref("sms_alerts_enabled", enabled)
-        sqlApiClient.patchClientBoolean(clientId, "sms_alerts_enabled", enabled)
+    override suspend fun updateSmsAlerts(clientId: String, enabled: Boolean): Result<Unit> {
+        val result = sqlApiClient.patchClientBoolean(clientId, "sms_alerts_enabled", enabled)
+        if (result.isSuccess) sessionStorage.saveBooleanPref("sms_alerts_enabled", enabled)
+        return result
     }
 
     override suspend fun updateQueueAlerts(enabled: Boolean) {
@@ -33,9 +34,10 @@ class AppSettingsRepository(
         sessionStorage.saveBooleanPref("gpay_biometric_enabled", enabled)
     }
 
-    override suspend fun updateFormulaSharing(clientId: String, isPublic: Boolean) {
-        sessionStorage.saveBooleanPref("is_formula_public", isPublic)
-        sqlApiClient.patchClientBoolean(clientId, "is_formula_public", isPublic)
+    override suspend fun updateFormulaSharing(clientId: String, isPublic: Boolean): Result<Unit> {
+        val result = sqlApiClient.patchClientBoolean(clientId, "is_formula_public", isPublic)
+        if (result.isSuccess) sessionStorage.saveBooleanPref("is_formula_public", isPublic)
+        return result
     }
 
     override suspend fun clearLocalCache(): Boolean = deviceStorageHelper.clearAppCache()

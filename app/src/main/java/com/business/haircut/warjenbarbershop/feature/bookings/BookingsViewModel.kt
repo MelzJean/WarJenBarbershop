@@ -295,7 +295,8 @@ class BookingsViewModel(
     fun onSubmitRating(appointmentId: String, stars: Int) {
         viewModelScope.launch {
             agendaRepository.rateAppointment(appointmentId, stars)
-            _uiState.update { it.copy(ratingTarget = null, statusMessage = "Rated $stars/5 stars. Thank you!") }
+                .onSuccess { _uiState.update { it.copy(ratingTarget = null, statusMessage = "Rated $stars/5 stars. Thank you!") } }
+                .onFailure { _uiState.update { it.copy(ratingTarget = null, statusMessage = "Could not save rating. Please try again.") } }
         }
     }
 

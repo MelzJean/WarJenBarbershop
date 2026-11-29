@@ -19,20 +19,20 @@ interface AgendaRepository {
     val appointments: StateFlow<List<Appointment>>
     suspend fun addWalkIn(clientName: String, serviceTitle: String, priceAmount: Double, startTime: String, scheduledDate: String = "", barberId: String = "barber-01", clientId: String = ""): Result<String>
     suspend fun refreshAppointments()
-    suspend fun startHaircut(appointmentId: String)
+    suspend fun startHaircut(appointmentId: String): Result<Unit>
     suspend fun rescheduleAppointment(appointmentId: String, newStartTime: String): Result<Unit>
     suspend fun cancelAppointment(appointmentId: String): Result<Unit>
-    suspend fun markPaid(appointmentId: String)
-    suspend fun rateAppointment(appointmentId: String, stars: Int)
-    suspend fun updateAppointmentNote(appointmentId: String, note: String)
+    suspend fun markPaid(appointmentId: String): Result<Unit>
+    suspend fun rateAppointment(appointmentId: String, stars: Int): Result<Unit>
+    suspend fun updateAppointmentNote(appointmentId: String, note: String): Result<Unit>
     fun clearCache()
 }
 
 interface ClientRepository {
     val clients: StateFlow<List<ClientProfile>>
     suspend fun ensureClientProfile(clientId: String, fullName: String) {}
-    suspend fun addClient(name: String, phone: String, cutFormula: String)
-    suspend fun updateCutFormula(clientId: String, formula: String)
+    suspend fun addClient(name: String, phone: String, cutFormula: String): Result<Unit>
+    suspend fun updateCutFormula(clientId: String, formula: String): Result<Unit>
     fun clearCache()
 }
 
@@ -51,12 +51,12 @@ interface ShopRepository {
     val clockLogs: StateFlow<List<StaffClockLog>>
     val queueEntries: StateFlow<List<QueueWaitingEntry>>
     suspend fun refreshQueueState()
-    suspend fun toggleWalkInQueue()
-    suspend fun setQueueOpen(open: Boolean)
-    suspend fun joinWalkInQueue(customerName: String, cutStyle: String = "")
-    suspend fun leaveWalkInQueue(idOrName: String)
-    suspend fun recordClockToggle(staffId: String, staffName: String, roleLabel: String, timeLabel: String): Boolean
-    suspend fun setStaffBarberMode(staffId: String, staffName: String, isBarber: Boolean) {}
+    suspend fun toggleWalkInQueue(): Result<Unit>
+    suspend fun setQueueOpen(open: Boolean): Result<Unit>
+    suspend fun joinWalkInQueue(userId: String, customerName: String, cutStyle: String = ""): Result<Unit>
+    suspend fun leaveWalkInQueue(identifier: String): Result<Unit>
+    suspend fun recordClockToggle(staffId: String, staffName: String, roleLabel: String, timeLabel: String): Result<Boolean>
+    suspend fun setStaffBarberMode(staffId: String, staffName: String, isBarber: Boolean): Result<Unit> = Result.success(Unit)
     suspend fun updateChairState(chairId: String, status: String, clientName: String)
     suspend fun updateService(serviceId: String, price: Double, durationDetail: String)
     fun clearCache()
@@ -80,8 +80,8 @@ interface EmailEngineService {
 }
 
 interface AdminSettingsRepository {
-    suspend fun updateSanitizeBuffer(barberId: String, bufferMins: Int)
-    suspend fun updateAutoNoShow(barberId: String, enabled: Boolean)
+    suspend fun updateSanitizeBuffer(barberId: String, bufferMins: Int): Result<Unit>
+    suspend fun updateAutoNoShow(barberId: String, enabled: Boolean): Result<Unit>
     suspend fun toggleDailyReport(barberId: String, enabled: Boolean)
     suspend fun setBiometricUnlock(enabled: Boolean)
     suspend fun updateAccessPin(newPin: String): Result<Unit>
@@ -108,11 +108,11 @@ interface GalleryRepository {
 }
 
 interface SettingsRepository {
-    suspend fun updateSmsAlerts(clientId: String, enabled: Boolean)
+    suspend fun updateSmsAlerts(clientId: String, enabled: Boolean): Result<Unit>
     suspend fun updateQueueAlerts(enabled: Boolean)
     suspend fun updateCalendarAutoSync(enabled: Boolean)
     suspend fun updateBiometricPay(enabled: Boolean)
-    suspend fun updateFormulaSharing(clientId: String, isPublic: Boolean)
+    suspend fun updateFormulaSharing(clientId: String, isPublic: Boolean): Result<Unit>
     suspend fun clearLocalCache(): Boolean
     suspend fun deleteAccountAndData(clientId: String, email: String): Result<Unit>
 }

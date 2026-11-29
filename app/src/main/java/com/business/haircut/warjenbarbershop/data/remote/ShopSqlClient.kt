@@ -34,31 +34,34 @@ class ShopSqlClient(
         put("Prefer", if (upsert) "resolution=merge-duplicates,return=minimal" else "return=minimal")
     }
 
-    suspend fun writeQueueSettings(isOpen: Boolean, waitTimeMins: Int) {
-        val base = baseUrl() ?: return
-        val bearer = writeBearer() ?: return
+    suspend fun writeQueueSettings(isOpen: Boolean, waitTimeMins: Int): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = writeBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
         val payload = JSONObject().put("id", "default").put("is_open", isOpen).put("est_wait_mins", waitTimeMins).toString()
-        httpClient.request("$base/shop_queue_settings", "POST", payload, bearer, headers(upsert = true))
+        return httpClient.request("$base/shop_queue_settings", "POST", payload, bearer, headers(upsert = true)).map { }
     }
 
-    suspend fun insertQueueEntry(entry: QueueWaitingEntry) {
-        val base = baseUrl() ?: return
-        val bearer = writeBearer() ?: return
-        deleteQueueEntry(entry.customerName)
+    suspend fun insertQueueEntry(entry: QueueWaitingEntry): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = writeBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
+        if (entry.userId.isNotBlank()) deleteQueueEntry(entry.userId)
         val payload = JSONObject().put("id", entry.id).put("customer_name", entry.customerName)
-            .put("joined_at", entry.joinedAt).put("cut_style", entry.cutStyle).toString()
-        httpClient.request("$base/shop_queue_entries", "POST", payload, bearer, headers(upsert = true))
+            .put("joined_at", entry.joinedAt).put("cut_style", entry.cutStyle)
+            .apply { if (entry.userId.isNotBlank()) put("user_id", entry.userId) }.toString()
+        return httpClient.request("$base/shop_queue_entries", "POST", payload, bearer, headers(upsert = true)).map { }
     }
 
-    suspend fun deleteQueueEntry(idOrName: String) {
-        val base = baseUrl() ?: return
-        val bearer = writeBearer() ?: return
+    suspend fun deleteQueueEntry(identifier: String): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = writeBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
+        val trimmed = identifier.trim()
         val filter = when {
-            idOrName.isBlank() -> "id=neq.__none__"
-            idOrName.startsWith("q-") -> "id=eq.${Uri.encode(idOrName)}"
-            else -> "customer_name=ilike.${Uri.encode(idOrName.trim())}"
+            trimmed.isBlank() -> "id=neq.__none__"
+            trimmed.startsWith("q-") -> "id=eq.${Uri.encode(trimmed)}"
+            UUID_REGEX.matches(trimmed) -> "user_id=eq.${Uri.encode(trimmed)}"
+            else -> "customer_name=ilike.${Uri.encode(trimmed)}"
         }
-        httpClient.request("$base/shop_queue_entries?$filter", "DELETE", null, bearer, headers())
+        return httpClient.request("$base/shop_queue_entries?$filter", "DELETE", null, bearer, headers()).map { }
     }
 
     suspend fun readQueueState(): Triple<Boolean, Int, List<QueueWaitingEntry>>? {
@@ -76,22 +79,23 @@ class ShopSqlClient(
                 val o = arr.getJSONObject(idx)
                 QueueWaitingEntry(
                     id = o.optString("id"),
-                    customerName = o.optString("customer_name", "Walk-In Guest"),
+                    customerName = o.optString("customer_name", "Customer"),
                     joinedAt = formatTo12Hour(o.optString("joined_at", "")),
-                    cutStyle = o.optString("cut_style", "")
+                    cutStyle = o.optString("cut_style", ""),
+                    userId = o.optString("user_id", "")
                 )
             }
         }.getOrDefault(emptyList())
         return Triple(isOpen, waitMins, entries)
     }
 
-    suspend fun writeClockLog(entry: StaffClockLog) {
-        val base = baseUrl() ?: return
-        val bearer = writeBearer() ?: return
+    suspend fun writeClockLog(entry: StaffClockLog): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = writeBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
         val payload = JSONObject().put("staff_id", entry.staffId).put("staff_name", entry.staffName)
             .put("role_label", entry.roleLabel).put("is_clocked_in", entry.isClockedIn)
             .put("clock_in_time", entry.clockInTime).put("clock_out_time", entry.clockOutTime).toString()
-        httpClient.request("$base/staff_clock_logs", "POST", payload, bearer, headers(upsert = true))
+        return httpClient.request("$base/staff_clock_logs", "POST", payload, bearer, headers(upsert = true)).map { }
     }
 
     suspend fun readClockLogs(): List<StaffClockLog>? {
@@ -112,5 +116,9 @@ class ShopSqlClient(
                 )
             }
         }.getOrNull()
+    }
+
+    private companion object {
+        val UUID_REGEX = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     }
 }

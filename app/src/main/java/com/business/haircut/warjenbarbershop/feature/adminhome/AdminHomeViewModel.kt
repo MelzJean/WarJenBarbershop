@@ -127,8 +127,11 @@ class AdminHomeViewModel(
 
     fun onToggleAutoNoShows() {
         val next = !_uiState.value.stationSettings.autoMarkNoShows
-        _uiState.update { it.copy(stationSettings = it.stationSettings.copy(autoMarkNoShows = next)) }
-        viewModelScope.launch { adminSettingsRepository?.updateAutoNoShow("barber-01", next) }
+        viewModelScope.launch {
+            (adminSettingsRepository?.updateAutoNoShow("barber-01", next) ?: Result.success(Unit))
+                .onSuccess { _uiState.update { it.copy(stationSettings = it.stationSettings.copy(autoMarkNoShows = next)) } }
+                .onFailure { _uiState.update { it.copy(statusMessage = "Could not update auto-no-show setting.") } }
+        }
     }
 
     fun onToggleDailyStatement() {
@@ -146,12 +149,21 @@ class AdminHomeViewModel(
     fun onOpenBufferSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showBufferSheet = true)) }
     fun onDismissBufferSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showBufferSheet = false)) }
     fun onSaveBuffer(mins: Int) {
-        viewModelScope.launch { adminSettingsRepository?.updateSanitizeBuffer("barber-01", mins) }
-        _uiState.update {
-            it.copy(
-                stationSettings = it.stationSettings.copy(showBufferSheet = false, cleanBufferLabel = "$mins mins auto-blocked between appointments"),
-                statusMessage = "Clean buffer set to $mins mins."
-            )
+        viewModelScope.launch {
+            (adminSettingsRepository?.updateSanitizeBuffer("barber-01", mins) ?: Result.success(Unit))
+                .onSuccess {
+                    _uiState.update {
+                        it.copy(
+                            stationSettings = it.stationSettings.copy(showBufferSheet = false, cleanBufferLabel = "$mins mins auto-blocked between appointments"),
+                            statusMessage = "Clean buffer set to $mins mins."
+                        )
+                    }
+                }
+                .onFailure {
+                    _uiState.update {
+                        it.copy(stationSettings = it.stationSettings.copy(showBufferSheet = false), statusMessage = "Could not save buffer time.")
+                    }
+                }
         }
     }
 
@@ -204,8 +216,11 @@ class AdminHomeViewModel(
         val appt = agendaRepository.appointments.value.firstOrNull { it.id == slotId } ?: return
         viewModelScope.launch {
             agendaRepository.startHaircut(slotId)
-            shopRepository?.leaveWalkInQueue(appt.clientName)
-            _uiState.update { it.copy(statusMessage = "Started haircut for ${appt.clientName}.") }
+                .onSuccess {
+                    shopRepository?.leaveWalkInQueue(appt.clientId.ifBlank { appt.clientName })
+                    _uiState.update { it.copy(statusMessage = "Started haircut for ${appt.clientName}.") }
+                }
+                .onFailure { _uiState.update { it.copy(statusMessage = "Could not start haircut. Please try again.") } }
         }
     }
 
@@ -213,15 +228,21 @@ class AdminHomeViewModel(
 
     fun onConfirmPayment(slotId: String, tipAmount: Double, method: String) {
         val target = _uiState.value.slots.filterIsInstance<TimelineSlot.InChair>().firstOrNull { it.id == slotId } ?: return
+        val clientKey = agendaRepository.appointments.value.firstOrNull { it.id == slotId }?.clientId?.ifBlank { target.clientName } ?: target.clientName
         val payMethod = PaymentMethod.CASH
         val activeBarberId = staffFilterFlow.value?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid() ?: "barber-01"
         val doneTime = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
         viewModelScope.launch {
             agendaRepository.markPaid(slotId)
-            shopRepository?.leaveWalkInQueue(target.clientName)
-            financeRepository.logTransaction(activeBarberId, target.priceAmount, tipAmount, payMethod)
-            adminNotifier?.notify("Haircut Completed", "${target.clientName} • ₱${String.format(Locale.US, "%.2f", target.priceAmount + tipAmount)} ($method)")
-            _uiState.update { it.copy(checkoutSlot = null, statusMessage = "Completed at $doneTime ($method) for ${target.clientName}.") }
+                .onSuccess {
+                    shopRepository?.leaveWalkInQueue(clientKey)
+                    financeRepository.logTransaction(activeBarberId, target.priceAmount, tipAmount, payMethod)
+                    adminNotifier?.notify("Haircut Completed", "${target.clientName} • ₱${String.format(Locale.US, "%.2f", target.priceAmount + tipAmount)} ($method)")
+                    _uiState.update { it.copy(checkoutSlot = null, statusMessage = "Completed at $doneTime ($method) for ${target.clientName}.") }
+                }
+                .onFailure {
+                    _uiState.update { it.copy(checkoutSlot = null, statusMessage = "Could not complete checkout. Please try again.") }
+                }
         }
     }
 
@@ -230,24 +251,28 @@ class AdminHomeViewModel(
 
     fun onRemoveQueueEntry(entryId: String) {
         viewModelScope.launch {
-            shopRepository?.leaveWalkInQueue(entryId)
-            _uiState.update { it.copy(statusMessage = "Removed customer from walk-in queue.") }
+            (shopRepository?.leaveWalkInQueue(entryId) ?: Result.success(Unit))
+                .onSuccess { _uiState.update { it.copy(statusMessage = "Removed customer from walk-in queue.") } }
+                .onFailure { _uiState.update { it.copy(statusMessage = "Could not update walk-in queue.") } }
         }
     }
 
     fun onSeatQueueEntry(entry: QueueWaitingEntry) {
         viewModelScope.launch {
-            shopRepository?.leaveWalkInQueue(entry.id)
-            _uiState.update {
-                it.copy(
-                    showQueueSheet = false,
-                    selectedTab = AdminTab.AGENDA,
-                    showWalkInSheet = true,
-                    walkInPrefillName = entry.customerName,
-                    walkInPrefillCutStyle = entry.cutStyle,
-                    statusMessage = null
-                )
-            }
+            (shopRepository?.leaveWalkInQueue(entry.id) ?: Result.success(Unit))
+                .onSuccess {
+                    _uiState.update {
+                        it.copy(
+                            showQueueSheet = false,
+                            selectedTab = AdminTab.AGENDA,
+                            showWalkInSheet = true,
+                            walkInPrefillName = entry.customerName,
+                            walkInPrefillCutStyle = entry.cutStyle,
+                            statusMessage = null
+                        )
+                    }
+                }
+                .onFailure { _uiState.update { it.copy(statusMessage = "Could not seat customer from queue.") } }
         }
     }
 
@@ -259,12 +284,16 @@ class AdminHomeViewModel(
         val roleLabel = if (filter != null || _uiState.value.stationSettings.availableAsBarber) "Barber" else "Manager"
         val now = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
         viewModelScope.launch {
-            val clockedIn = shopRepository?.recordClockToggle(staffId, staffName, roleLabel, now) ?: return@launch
-            _uiState.update {
-                it.copy(
-                    isClockedIn = clockedIn,
-                    statusMessage = if (clockedIn) "Clocked in at $now." else "Clocked out at $now."
-                )
+            val result = shopRepository?.recordClockToggle(staffId, staffName, roleLabel, now) ?: return@launch
+            result.onSuccess { clockedIn ->
+                _uiState.update {
+                    it.copy(
+                        isClockedIn = clockedIn,
+                        statusMessage = if (clockedIn) "Clocked in at $now." else "Clocked out at $now."
+                    )
+                }
+            }.onFailure {
+                _uiState.update { it.copy(statusMessage = "Could not update clock status. Please try again.") }
             }
         }
     }
@@ -275,20 +304,28 @@ class AdminHomeViewModel(
         val staffId = filter?.first?.ifBlank { null } ?: sessionStorage?.getSupabaseUid() ?: "admin-01"
         val currentAdminName = sessionStorage?.getSupabaseFullName()?.ifBlank { null } ?: "Admin"
         val staffName = filter?.second?.ifBlank { currentAdminName } ?: currentAdminName
-        _uiState.update {
-            it.copy(
-                stationSettings = it.stationSettings.copy(availableAsBarber = next),
-                statusMessage = if (next) "Available as barber when clocked in." else "Admin-only mode: hidden from barber list."
-            )
-        }
         viewModelScope.launch {
-            shopRepository?.setStaffBarberMode(staffId, staffName, next)
+            (shopRepository?.setStaffBarberMode(staffId, staffName, next) ?: Result.success(Unit))
+                .onSuccess {
+                    _uiState.update {
+                        it.copy(
+                            stationSettings = it.stationSettings.copy(availableAsBarber = next),
+                            statusMessage = if (next) "Available as barber when clocked in." else "Admin-only mode: hidden from barber list."
+                        )
+                    }
+                }
+                .onFailure {
+                    _uiState.update { it.copy(statusMessage = "Could not update barber visibility. Please try again.") }
+                }
         }
     }
 
     fun onCallClientClick(clientName: String) = _uiState.update { it.copy(statusMessage = "Calling $clientName...") }
     fun onUpdateAppointmentNote(slotId: String, note: String) {
-        viewModelScope.launch { agendaRepository.updateAppointmentNote(slotId, note) }
+        viewModelScope.launch {
+            agendaRepository.updateAppointmentNote(slotId, note)
+                .onFailure { _uiState.update { it.copy(statusMessage = "Could not save note. Please try again.") } }
+        }
     }
     fun onAddWalkInClick(prefillName: String = "") = _uiState.update { it.copy(selectedTab = AdminTab.AGENDA, showWalkInSheet = true, walkInPrefillName = prefillName, walkInPrefillCutStyle = "", statusMessage = null) }
     fun onDismissWalkIn() = _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "") }
@@ -323,11 +360,16 @@ class AdminHomeViewModel(
             val activeBarberId = staffFilterFlow.value?.first?.ifBlank { "barber-01" } ?: "barber-01"
             val resolvedCut = serviceSummary.trim().ifBlank { "Barber Cut" }
             agendaRepository.addWalkIn(name, resolvedCut, 80.0, time, barberId = activeBarberId)
-            val alreadyInClients = clientRepository?.clients?.value?.any { it.name.equals(name.trim(), ignoreCase = true) } ?: true
-            if (!alreadyInClients) {
-                clientRepository?.addClient(name, "", resolvedCut.substringBefore("•").trim())
-            }
-            _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", statusMessage = "Added $name at $time.") }
+                .onSuccess {
+                    val alreadyInClients = clientRepository?.clients?.value?.any { it.name.equals(name.trim(), ignoreCase = true) } ?: true
+                    if (!alreadyInClients) {
+                        clientRepository?.addClient(name, "", resolvedCut.substringBefore("•").trim())
+                    }
+                    _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", statusMessage = "Added $name at $time.") }
+                }
+                .onFailure {
+                    _uiState.update { it.copy(showWalkInSheet = false, walkInPrefillName = "", walkInPrefillCutStyle = "", statusMessage = "Could not add walk-in. Please try again.") }
+                }
         }
     }
 

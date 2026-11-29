@@ -69,30 +69,30 @@ class SqlApiClient(
         return httpClient.request("$base/appointments?id=eq.${Uri.encode(appointmentId)}", "PATCH", payload, bearer, supabaseHeaders()).map { }
     }
 
-    suspend fun updateAppointmentRating(appointmentId: String, stars: Int) {
-        val base = baseUrl() ?: return
-        val bearer = verifiedUserBearer() ?: return
+    suspend fun updateAppointmentRating(appointmentId: String, stars: Int): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
         val payload = JSONObject().put("rating_stars", stars).toString()
-        httpClient.request("$base/appointments?id=eq.${Uri.encode(appointmentId)}", "PATCH", payload, bearer, supabaseHeaders())
+        return httpClient.request("$base/appointments?id=eq.${Uri.encode(appointmentId)}", "PATCH", payload, bearer, supabaseHeaders()).map { }
     }
 
-    suspend fun updateAppointmentNote(appointmentId: String, note: String) {
-        val base = baseUrl() ?: return
-        val bearer = verifiedUserBearer() ?: return
+    suspend fun updateAppointmentNote(appointmentId: String, note: String): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
         val payload = JSONObject().put("note", note).toString()
-        httpClient.request("$base/appointments?id=eq.${Uri.encode(appointmentId)}", "PATCH", payload, bearer, supabaseHeaders())
+        return httpClient.request("$base/appointments?id=eq.${Uri.encode(appointmentId)}", "PATCH", payload, bearer, supabaseHeaders()).map { }
     }
 
-    suspend fun insertClientProfile(profile: ClientProfile) {
-        val base = baseUrl() ?: return
-        val bearer = verifiedUserBearer() ?: return
+    suspend fun insertClientProfile(profile: ClientProfile): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
         val payload = JSONObject()
             .put("client_id", profile.clientId).put("initials", profile.initials)
             .put("name", profile.name).put("phone", profile.phone)
             .put("cut_formula", profile.cutFormula).put("reliability_score", profile.reliabilityScore)
             .put("total_visits", profile.totalVisits).put("no_shows", profile.noShows)
             .put("is_vip", profile.isVip).toString()
-        httpClient.request("$base/client_profiles", "POST", payload, bearer, supabaseHeaders())
+        return httpClient.request("$base/client_profiles", "POST", payload, bearer, supabaseHeaders()).map { }
     }
 
     suspend fun fetchClientProfileById(clientId: String): String? {
@@ -101,18 +101,18 @@ class SqlApiClient(
         return httpClient.request("$base/client_profiles?client_id=eq.${Uri.encode(clientId.trim())}&select=*", "GET", null, bearer, supabaseHeaders()).getOrNull()
     }
 
-    suspend fun updateClientFormula(clientId: String, formula: String) {
-        val base = baseUrl() ?: return
-        val bearer = verifiedUserBearer() ?: return
+    suspend fun updateClientFormula(clientId: String, formula: String): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
         val payload = JSONObject().put("cut_formula", formula).toString()
-        httpClient.request("$base/client_profiles?client_id=eq.${Uri.encode(clientId)}", "PATCH", payload, bearer, supabaseHeaders())
+        return httpClient.request("$base/client_profiles?client_id=eq.${Uri.encode(clientId)}", "PATCH", payload, bearer, supabaseHeaders()).map { }
     }
 
-    suspend fun patchClientBoolean(clientId: String, column: String, value: Boolean) {
-        val base = baseUrl() ?: return
-        val bearer = verifiedUserBearer() ?: return
+    suspend fun patchClientBoolean(clientId: String, column: String, value: Boolean): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
         val payload = JSONObject().put(column, value).toString()
-        httpClient.request("$base/client_profiles?client_id=eq.${Uri.encode(clientId)}", "PATCH", payload, bearer, supabaseHeaders())
+        return httpClient.request("$base/client_profiles?client_id=eq.${Uri.encode(clientId)}", "PATCH", payload, bearer, supabaseHeaders()).map { }
     }
 
     suspend fun deleteClientProfile(clientId: String): Result<Unit> {
@@ -134,11 +134,11 @@ class SqlApiClient(
         return httpClient.request("$base/user_profiles?id=eq.${Uri.encode(userId)}", "DELETE", null, bearer, supabaseHeaders())
     }
 
-    suspend fun patchStaffUser(barberId: String, fields: Map<String, Any>) {
-        val base = baseUrl() ?: return
-        val bearer = verifiedUserBearer() ?: return
+    suspend fun patchStaffUser(barberId: String, fields: Map<String, Any>): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
         val payload = JSONObject(fields).toString()
-        httpClient.request("$base/staff_users?barber_id=eq.${Uri.encode(barberId)}", "PATCH", payload, bearer, supabaseHeaders())
+        return httpClient.request("$base/staff_users?barber_id=eq.${Uri.encode(barberId)}", "PATCH", payload, bearer, supabaseHeaders()).map { }
     }
 
     suspend fun fetchUserProfileByUid(uid: String): String? {
@@ -169,11 +169,11 @@ class SqlApiClient(
         return httpClient.request("$base/user_profiles?id=eq.${Uri.encode(userId)}", "PATCH", payload, bearer, supabaseHeaders())
     }
 
-    suspend fun insertLedgerTransaction(barberId: String, gross: Double, tip: Double, method: PaymentMethod) {
-        val base = baseUrl() ?: return
-        val bearer = verifiedUserBearer() ?: return
+    suspend fun insertLedgerTransaction(barberId: String, gross: Double, tip: Double, method: PaymentMethod): Result<Unit> {
+        val base = baseUrl() ?: return Result.success(Unit)
+        val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
         val payload = JSONObject().put("barber_id", barberId).put("gross_amount", gross)
             .put("tip_amount", tip).put("payment_method", method.name).toString()
-        httpClient.request("$base/ledger_transactions", "POST", payload, bearer, supabaseHeaders())
+        return httpClient.request("$base/ledger_transactions", "POST", payload, bearer, supabaseHeaders()).map { }
     }
 }

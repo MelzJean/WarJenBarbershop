@@ -79,11 +79,14 @@ class DevAgendaRepository(
         return result
     }
 
-    override suspend fun startHaircut(appointmentId: String) {
-        _appointments.update { current ->
-            current.map { appt -> if (appt.id == appointmentId) appt.copy(status = AppointmentStatus.IN_CHAIR) else appt }
+    override suspend fun startHaircut(appointmentId: String): Result<Unit> {
+        val result = sqlApiClient?.updateAppointmentStatus(appointmentId, AppointmentStatus.IN_CHAIR) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            _appointments.update { current ->
+                current.map { appt -> if (appt.id == appointmentId) appt.copy(status = AppointmentStatus.IN_CHAIR) else appt }
+            }
         }
-        sqlApiClient?.updateAppointmentStatus(appointmentId, AppointmentStatus.IN_CHAIR)
+        return result
     }
 
     override suspend fun rescheduleAppointment(appointmentId: String, newStartTime: String): Result<Unit> {
@@ -106,34 +109,44 @@ class DevAgendaRepository(
         return result
     }
 
-    override suspend fun markPaid(appointmentId: String) {
+    override suspend fun markPaid(appointmentId: String): Result<Unit> {
         val doneTime = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
-        var resolvedTime: String? = null
-        _appointments.update { current ->
-            current.map { appt ->
-                if (appt.id == appointmentId) {
-                    val updatedStart = if (appt.startTime.equals("Now", ignoreCase = true)) {
-                        resolvedTime = doneTime
-                        doneTime
-                    } else appt.startTime
-                    appt.copy(startTime = updatedStart, status = AppointmentStatus.PAID, historySummary = "Done at $doneTime")
-                } else appt
+        val currentTarget = _appointments.value.firstOrNull { it.id == appointmentId }
+        val resolvedTime = if (currentTarget?.startTime.equals("Now", ignoreCase = true)) doneTime else null
+        val result = sqlApiClient?.updateAppointmentStatus(appointmentId, AppointmentStatus.PAID, resolvedTime) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            _appointments.update { current ->
+                current.map { appt ->
+                    if (appt.id == appointmentId) {
+                        appt.copy(
+                            startTime = resolvedTime ?: appt.startTime,
+                            status = AppointmentStatus.PAID,
+                            historySummary = "Done at $doneTime"
+                        )
+                    } else appt
+                }
             }
         }
-        sqlApiClient?.updateAppointmentStatus(appointmentId, AppointmentStatus.PAID, resolvedTime)
+        return result
     }
 
-    override suspend fun rateAppointment(appointmentId: String, stars: Int) {
+    override suspend fun rateAppointment(appointmentId: String, stars: Int): Result<Unit> {
         val coerced = stars.coerceIn(1, 5)
-        _appointments.update { current ->
-            current.map { appt -> if (appt.id == appointmentId) appt.copy(ratingStars = coerced) else appt }
+        val result = sqlApiClient?.updateAppointmentRating(appointmentId, coerced) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            _appointments.update { current ->
+                current.map { appt -> if (appt.id == appointmentId) appt.copy(ratingStars = coerced) else appt }
+            }
         }
-        sqlApiClient?.updateAppointmentRating(appointmentId, coerced)
+        return result
     }
 
-    override suspend fun updateAppointmentNote(appointmentId: String, note: String) {
-        _appointments.update { current -> current.map { if (it.id == appointmentId) it.copy(note = note) else it } }
-        sqlApiClient?.updateAppointmentNote(appointmentId, note)
+    override suspend fun updateAppointmentNote(appointmentId: String, note: String): Result<Unit> {
+        val result = sqlApiClient?.updateAppointmentNote(appointmentId, note) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            _appointments.update { current -> current.map { if (it.id == appointmentId) it.copy(note = note) else it } }
+        }
+        return result
     }
 
     override fun clearCache() {

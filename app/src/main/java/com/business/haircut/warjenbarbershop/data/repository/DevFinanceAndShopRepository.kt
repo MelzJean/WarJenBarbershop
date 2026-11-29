@@ -67,34 +67,51 @@ class DevShopRepository(
         }
     }
 
-    override suspend fun toggleWalkInQueue() = setQueueOpen(!_queueState.value.isOpen)
+    override suspend fun toggleWalkInQueue(): Result<Unit> = setQueueOpen(!_queueState.value.isOpen)
 
-    override suspend fun setQueueOpen(open: Boolean) {
-        if (!open) _queueEntries.value = emptyList()
+    override suspend fun setQueueOpen(open: Boolean): Result<Unit> {
+        val result = sqlApiClient?.shopClient?.writeQueueSettings(open, _queueState.value.estWaitMins) ?: Result.success(Unit)
+        if (result.isFailure) return result
+        if (!open) {
+            sqlApiClient?.shopClient?.deleteQueueEntry("")
+            _queueEntries.value = emptyList()
+        }
         val nextWaiting = if (open) _queueState.value.waitingCount else 0
         _queueState.update { it.copy(isOpen = open, waitingCount = nextWaiting) }
         sessionStorage?.saveBooleanPref(KEY_QUEUE_OPEN, open)
-        sqlApiClient?.shopClient?.writeQueueSettings(open, _queueState.value.estWaitMins)
-        if (!open) sqlApiClient?.shopClient?.deleteQueueEntry("")
+        return Result.success(Unit)
     }
 
-    override suspend fun joinWalkInQueue(customerName: String, cutStyle: String) {
-        val cleanName = customerName.trim().ifBlank { "Walk-In Guest" }
-        val now = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
-        val entry = QueueWaitingEntry("q-${System.currentTimeMillis()}", cleanName, now, cutStyle.trim())
-        val nextEntries = _queueEntries.value.filterNot { it.customerName.equals(cleanName, ignoreCase = true) } + entry
-        _queueEntries.value = nextEntries
-        _queueState.update { it.copy(waitingCount = nextEntries.size) }
-        sqlApiClient?.shopClient?.insertQueueEntry(entry)
-    }
-
-    override suspend fun leaveWalkInQueue(idOrName: String) {
-        val nextEntries = if (idOrName.isBlank()) emptyList() else _queueEntries.value.filterNot {
-            it.id == idOrName || it.customerName.equals(idOrName.trim(), ignoreCase = true)
+    override suspend fun joinWalkInQueue(userId: String, customerName: String, cutStyle: String): Result<Unit> {
+        val cleanUid = userId.trim()
+        if (sqlApiClient != null && cleanUid.isBlank()) {
+            return Result.failure(IllegalStateException("Missing customer UID."))
         }
-        _queueEntries.value = nextEntries
-        _queueState.update { it.copy(waitingCount = nextEntries.size) }
-        sqlApiClient?.shopClient?.deleteQueueEntry(idOrName)
+        val cleanName = customerName.trim().ifBlank { "Customer" }
+        val now = SimpleDateFormat("hh:mm:ss a", Locale.getDefault()).format(Date())
+        val entry = QueueWaitingEntry("q-${System.currentTimeMillis()}", cleanName, now, cutStyle.trim(), cleanUid)
+        val result = sqlApiClient?.shopClient?.insertQueueEntry(entry) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            val nextEntries = _queueEntries.value.filterNot {
+                if (cleanUid.isNotBlank()) it.userId == cleanUid else it.customerName.equals(cleanName, ignoreCase = true)
+            } + entry
+            _queueEntries.value = nextEntries
+            _queueState.update { it.copy(waitingCount = nextEntries.size) }
+        }
+        return result
+    }
+
+    override suspend fun leaveWalkInQueue(identifier: String): Result<Unit> {
+        val trimmed = identifier.trim()
+        val result = sqlApiClient?.shopClient?.deleteQueueEntry(trimmed) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            val nextEntries = if (trimmed.isBlank()) emptyList() else _queueEntries.value.filterNot {
+                it.id == trimmed || it.userId == trimmed || it.customerName.equals(trimmed, ignoreCase = true)
+            }
+            _queueEntries.value = nextEntries
+            _queueState.update { it.copy(waitingCount = nextEntries.size) }
+        }
+        return result
     }
 
     override suspend fun recordClockToggle(
@@ -102,7 +119,7 @@ class DevShopRepository(
         staffName: String,
         roleLabel: String,
         timeLabel: String
-    ): Boolean {
+    ): Result<Boolean> {
         val existing = _clockLogs.value.firstOrNull { it.staffId == staffId }
         val nextClockedIn = !(existing?.isClockedIn ?: false)
         val updatedEntry = StaffClockLog(
@@ -113,15 +130,18 @@ class DevShopRepository(
             clockInTime = if (nextClockedIn) timeLabel else existing?.clockInTime.orEmpty(),
             clockOutTime = if (!nextClockedIn) timeLabel else existing?.clockOutTime.orEmpty()
         )
+        val result = sqlApiClient?.shopClient?.writeClockLog(updatedEntry) ?: Result.success(Unit)
+        if (result.isFailure) {
+            return Result.failure(result.exceptionOrNull() ?: IllegalStateException("Could not update clock status."))
+        }
         val nextList = _clockLogs.value.filterNot { it.staffId == staffId } + updatedEntry
         _clockLogs.value = nextList
         _queueState.update { it.copy(activeBarbersCount = nextList.count { log -> log.isClockedIn }) }
         savePersistedClockLogs(nextList)
-        sqlApiClient?.shopClient?.writeClockLog(updatedEntry)
-        return nextClockedIn
+        return Result.success(nextClockedIn)
     }
 
-    override suspend fun setStaffBarberMode(staffId: String, staffName: String, isBarber: Boolean) {
+    override suspend fun setStaffBarberMode(staffId: String, staffName: String, isBarber: Boolean): Result<Unit> {
         val existing = _clockLogs.value.firstOrNull { it.staffId == staffId }
         val updatedEntry = StaffClockLog(
             staffId = staffId,
@@ -131,10 +151,13 @@ class DevShopRepository(
             clockInTime = existing?.clockInTime.orEmpty(),
             clockOutTime = existing?.clockOutTime.orEmpty()
         )
-        val nextList = _clockLogs.value.filterNot { it.staffId == staffId } + updatedEntry
-        _clockLogs.value = nextList
-        savePersistedClockLogs(nextList)
-        sqlApiClient?.shopClient?.writeClockLog(updatedEntry)
+        val result = sqlApiClient?.shopClient?.writeClockLog(updatedEntry) ?: Result.success(Unit)
+        if (result.isSuccess) {
+            val nextList = _clockLogs.value.filterNot { it.staffId == staffId } + updatedEntry
+            _clockLogs.value = nextList
+            savePersistedClockLogs(nextList)
+        }
+        return result
     }
 
     override suspend fun updateChairState(chairId: String, status: String, clientName: String) {
