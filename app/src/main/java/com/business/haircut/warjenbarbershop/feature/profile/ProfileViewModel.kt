@@ -112,11 +112,20 @@ class ProfileViewModel(
 
     fun onConfirmDeleteAccount(onDeleted: () -> Unit) {
         viewModelScope.launch {
-            settingsRepository?.deleteAccountAndData("c-1", "")
-            _uiState.update {
-                ProfileUiState(statusMessage = "Account & cut history deleted.")
+            val result = settingsRepository?.deleteAccountAndData("c-1", "") ?: Result.success(Unit)
+            result.onSuccess {
+                _uiState.update {
+                    ProfileUiState(statusMessage = "Account & cut history deleted.")
+                }
+                onDeleted()
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        settings = it.settings.copy(showDeleteAccountDialog = false),
+                        statusMessage = err.message ?: "Could not delete account. Please try again."
+                    )
+                }
             }
-            onDeleted()
         }
     }
 
