@@ -43,9 +43,12 @@ class AppSettingsRepository(
     override suspend fun clearLocalCache(): Boolean = deviceStorageHelper.clearAppCache()
 
     override suspend fun deleteAccountAndData(clientId: String, email: String): Result<Unit> {
+        val cleanId = clientId.trim()
+        if (cleanId.isBlank()) return Result.failure(IllegalArgumentException("Missing client ID."))
         val targetEmail = email.ifBlank { sessionStorage.loadStaff()?.email.orEmpty() }
         val jwtToken = sessionStorage.getJwtToken().orEmpty()
-        sqlApiClient.deleteClientProfile(clientId).getOrElse { return Result.failure(it) }
+        sqlApiClient.deleteClientProfile(cleanId).getOrElse { return Result.failure(it) }
+        sqlApiClient.deleteUserProfileById(cleanId).getOrElse { return Result.failure(it) }
         if (targetEmail.isNotBlank()) {
             sqlApiClient.deleteUserProfileByEmail(targetEmail).getOrElse { return Result.failure(it) }
         }

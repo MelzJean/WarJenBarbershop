@@ -91,8 +91,14 @@ class SqlApiClient(
             .put("name", profile.name).put("phone", profile.phone)
             .put("cut_formula", profile.cutFormula).put("reliability_score", profile.reliabilityScore)
             .put("total_visits", profile.totalVisits).put("no_shows", profile.noShows)
-            .put("last_seen_label", profile.lastSeenLabel).put("is_vip", profile.isVip).toString()
+            .put("is_vip", profile.isVip).toString()
         httpClient.request("$base/client_profiles", "POST", payload, bearer, supabaseHeaders())
+    }
+
+    suspend fun fetchClientProfileById(clientId: String): String? {
+        val base = baseUrl() ?: return null
+        val bearer = verifiedUserBearer() ?: return null
+        return httpClient.request("$base/client_profiles?client_id=eq.${Uri.encode(clientId.trim())}&select=*", "GET", null, bearer, supabaseHeaders()).getOrNull()
     }
 
     suspend fun updateClientFormula(clientId: String, formula: String) {

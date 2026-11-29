@@ -23,11 +23,16 @@ class ProfileViewModel(
 
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+    private val customerClientId: String get() = sessionStorage?.getSupabaseUid().orEmpty()
 
     init {
-        sessionStorage?.getSupabaseFullName()?.let { name ->
-            val initials = name.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "WJ" }
-            _uiState.update { it.copy(fullName = name, initials = initials, phoneAndTier = "WarJen Member") }
+        val savedName = sessionStorage?.getSupabaseFullName().orEmpty()
+        if (savedName.isNotBlank()) {
+            val initials = savedName.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "WJ" }
+            _uiState.update { it.copy(fullName = savedName, initials = initials, phoneAndTier = "WarJen Member") }
+        }
+        if (customerClientId.isNotBlank()) {
+            viewModelScope.launch { clientRepository.ensureClientProfile(customerClientId, savedName) }
         }
         authRepository?.currentStaff?.onEach { user ->
             if (user != null) {
@@ -35,21 +40,24 @@ class ProfileViewModel(
                 val initials = name.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "WJ" }
                 val subtitle = if (user.email.endsWith("@warjen.local", ignoreCase = true) || user.email.isBlank()) {
                     "WarJen Member"
-                } else {
-                    user.email
-                }
+                } else user.email
                 _uiState.update { it.copy(fullName = name, initials = initials, phoneAndTier = subtitle) }
             }
         }?.launchIn(viewModelScope)
         clientRepository.clients.onEach { clients ->
-            val profile = clients.firstOrNull { it.clientId == "c-1" } ?: return@onEach
+            val uid = customerClientId
+            if (uid.isBlank()) return@onEach
+            val profile = clients.firstOrNull { it.clientId == uid } ?: return@onEach
             val visitsInCycle = (profile.totalVisits % 10).let { if (it == 0 && profile.totalVisits > 0) 10 else it }
             val remaining = (10 - visitsInCycle).coerceAtLeast(0)
+            val formulaParts = profile.cutFormula.split("•", limit = 2).map { it.trim() }
             _uiState.update {
                 it.copy(
                     loyaltyStatusText = "LOYALTY STATUS: $visitsInCycle / 10 CUTS",
                     loyaltyRemainingText = if (remaining == 0) "Free Service Ready!" else "$remaining Cuts to Free Service",
-                    loyaltyProgress = visitsInCycle / 10f
+                    loyaltyProgress = visitsInCycle / 10f,
+                    formulaTitle = formulaParts.getOrNull(0)?.takeIf { t -> t.isNotBlank() && t != "Standard consultation" } ?: it.formulaTitle,
+                    formulaNote = formulaParts.getOrNull(1)?.takeIf { n -> n.isNotBlank() } ?: it.formulaNote
                 )
             }
         }.launchIn(viewModelScope)
@@ -66,7 +74,8 @@ class ProfileViewModel(
     fun onToggleSmsUpdates() {
         val next = !_uiState.value.settings.smsUpdates
         _uiState.update { it.copy(settings = it.settings.copy(smsUpdates = next)) }
-        viewModelScope.launch { settingsRepository?.updateSmsAlerts("c-1", next) }
+        val uid = customerClientId.takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch { settingsRepository?.updateSmsAlerts(uid, next) }
     }
 
     fun onToggleQueueAlerts() {
@@ -95,7 +104,8 @@ class ProfileViewModel(
                 statusMessage = if (next) "Cut formula visible to all shop barbers." else "Cut formula restricted to your chair."
             )
         }
-        viewModelScope.launch { settingsRepository?.updateFormulaSharing("c-1", next) }
+        val uid = customerClientId.takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch { settingsRepository?.updateFormulaSharing(uid, next) }
     }
 
     fun onRequestClearCache() = _uiState.update { it.copy(settings = it.settings.copy(showClearCacheDialog = true)) }
@@ -105,10 +115,7 @@ class ProfileViewModel(
         viewModelScope.launch {
             settingsRepository?.clearLocalCache()
             _uiState.update {
-                it.copy(
-                    settings = it.settings.copy(showClearCacheDialog = false, cacheLabel = "Cache cleared"),
-                    statusMessage = "Local cache cleared."
-                )
+                it.copy(settings = it.settings.copy(showClearCacheDialog = false, cacheLabel = "Cache cleared"), statusMessage = "Local cache cleared.")
             }
         }
     }
@@ -118,7 +125,8 @@ class ProfileViewModel(
 
     fun onConfirmDeleteAccount(onDeleted: () -> Unit) {
         val repository = settingsRepository
-        if (repository == null) {
+        val uid = customerClientId
+        if (repository == null || uid.isBlank()) {
             _uiState.update {
                 it.copy(
                     settings = it.settings.copy(showDeleteAccountDialog = false),
@@ -127,15 +135,11 @@ class ProfileViewModel(
             }
             return
         }
-
         viewModelScope.launch {
-            repository.deleteAccountAndData("c-1", "")
+            repository.deleteAccountAndData(uid, "")
                 .onSuccess {
                     _uiState.update {
-                        it.copy(
-                            settings = it.settings.copy(showDeleteAccountDialog = false),
-                            statusMessage = "Account & cut history deleted."
-                        )
+                        it.copy(settings = it.settings.copy(showDeleteAccountDialog = false), statusMessage = "Account & cut history deleted.")
                     }
                     onDeleted()
                 }
@@ -157,7 +161,12 @@ class ProfileViewModel(
     fun onSaveFormula(title: String, note: String) {
         val finalTitle = title.ifBlank { _uiState.value.formulaTitle }
         val finalNote = note.ifBlank { _uiState.value.formulaNote }
-        viewModelScope.launch { clientRepository.updateCutFormula("c-1", "$finalTitle • $finalNote") }
+        val uid = customerClientId
+        if (uid.isBlank()) {
+            _uiState.update { it.copy(showFormulaSheet = false, statusMessage = "Could not save cut formula. Please try again.") }
+            return
+        }
+        viewModelScope.launch { clientRepository.updateCutFormula(uid, "$finalTitle • $finalNote") }
         _uiState.update {
             it.copy(formulaTitle = finalTitle, formulaNote = finalNote, showFormulaSheet = false, statusMessage = "Cut formula synced.")
         }
@@ -166,11 +175,7 @@ class ProfileViewModel(
     fun onPaymentClick() = _uiState.update { it.copy(showPaymentSheet = true, statusMessage = null) }
     fun onDismissPaymentSheet() = _uiState.update { it.copy(showPaymentSheet = false) }
     fun onSelectPaymentMethod(methodLabel: String) = _uiState.update {
-        it.copy(
-            paymentMethodText = methodLabel,
-            showPaymentSheet = false,
-            statusMessage = "Preferred payment set to $methodLabel."
-        )
+        it.copy(paymentMethodText = methodLabel, showPaymentSheet = false, statusMessage = "Preferred payment set to $methodLabel.")
     }
     fun onChangeShopClick() = _uiState.update { it.copy(statusMessage = "Opening WarJen Barbershop directions...") }
     fun onSignOutClick() = _uiState.update { it.copy(statusMessage = "Signed out of customer profile.") }

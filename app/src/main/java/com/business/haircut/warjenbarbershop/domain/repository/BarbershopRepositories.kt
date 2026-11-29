@@ -29,7 +29,7 @@ interface AuthRepository {
 
 interface AgendaRepository {
     val appointments: StateFlow<List<Appointment>>
-    suspend fun addWalkIn(clientName: String, serviceTitle: String, priceAmount: Double, startTime: String, scheduledDate: String = "", barberId: String = "barber-01"): Result<Unit>
+    suspend fun addWalkIn(clientName: String, serviceTitle: String, priceAmount: Double, startTime: String, scheduledDate: String = "", barberId: String = "barber-01", clientId: String = ""): Result<Unit>
     suspend fun refreshAppointments()
     suspend fun startHaircut(appointmentId: String)
     suspend fun rescheduleAppointment(appointmentId: String, newStartTime: String)
@@ -42,6 +42,7 @@ interface AgendaRepository {
 
 interface ClientRepository {
     val clients: StateFlow<List<ClientProfile>>
+    suspend fun ensureClientProfile(clientId: String, fullName: String) {}
     suspend fun addClient(name: String, phone: String, cutFormula: String)
     suspend fun updateCutFormula(clientId: String, formula: String)
     fun clearCache()

@@ -146,8 +146,9 @@ class BookingsViewModel(
         val customerName = sessionStorage?.getSupabaseFullName()?.ifBlank { null }
             ?: authRepository?.currentStaff?.value?.name?.ifBlank { "Customer" }
             ?: "Customer"
+        val customerUid = sessionStorage?.getSupabaseUid().orEmpty()
         viewModelScope.launch {
-            val saveResult = agendaRepository.addWalkIn(customerName, cleanTitle, parsedPrice, shortTime, scheduledDate, resolvedBarberId)
+            val saveResult = agendaRepository.addWalkIn(customerName, cleanTitle, parsedPrice, shortTime, scheduledDate, resolvedBarberId, customerUid)
             saveResult.onSuccess {
                 val realAppt = agendaRepository.appointments.value.lastOrNull {
                     it.status == AppointmentStatus.CONFIRMED &&
@@ -165,9 +166,13 @@ class BookingsViewModel(
             }.onFailure { err ->
                 _uiState.update { it.copy(statusMessage = "Booking sync failed: ${err.message ?: "Check Supabase RLS/columns"}") }
             }
-            val alreadyInClients = clientRepository?.clients?.value?.any { it.name.equals(customerName, ignoreCase = true) } ?: true
-            if (!alreadyInClients) {
-                clientRepository?.addClient(customerName, "", cleanTitle)
+            if (customerUid.isNotBlank()) {
+                clientRepository?.ensureClientProfile(customerUid, customerName)
+            } else {
+                val alreadyInClients = clientRepository?.clients?.value?.any { it.name.equals(customerName, ignoreCase = true) } ?: true
+                if (!alreadyInClients) {
+                    clientRepository?.addClient(customerName, "", cleanTitle)
+                }
             }
             financeRepository.logTransaction("barber-01", parsedPrice, 0.0, PaymentMethod.CASH)
             adminNotifier?.notify("New Booking Confirmed", "$cleanTitle with $barber ($slot)")
