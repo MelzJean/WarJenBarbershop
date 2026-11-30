@@ -63,23 +63,6 @@ interface ShopRepository {
     fun clearCache()
 }
 
-interface EmailEngineService {
-    suspend fun sendPinResetCode(email: String, code: String, name: String = "Barber"): Result<Unit>
-    suspend fun sendPayoutStatement(barberId: String, amount: Double, destination: String): Result<Unit>
-    suspend fun sendNoShowWarning(clientId: String): Result<Unit>
-    suspend fun sendBookingConfirmation(
-        clientEmail: String,
-        clientName: String,
-        serviceTitle: String,
-        barberName: String,
-        appointmentTime: String,
-        price: String
-    ): Result<Unit>
-    suspend fun sendCancellationOrReschedule(email: String, service: String, newSlot: String): Result<Unit>
-    suspend fun sendAccountDeletionNotice(email: String): Result<Unit>
-    suspend fun toggleDailyReport(barberId: String, enabled: Boolean): Result<Unit>
-}
-
 interface AdminSettingsRepository {
     suspend fun updateSanitizeBuffer(barberId: String, bufferMins: Int): Result<Unit>
     suspend fun updateAutoNoShow(barberId: String, enabled: Boolean): Result<Unit>

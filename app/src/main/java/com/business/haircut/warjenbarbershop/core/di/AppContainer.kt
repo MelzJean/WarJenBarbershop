@@ -15,13 +15,11 @@ import com.business.haircut.warjenbarbershop.data.repository.AppSettingsReposito
 import com.business.haircut.warjenbarbershop.data.repository.AppUserRoleRepository
 import com.business.haircut.warjenbarbershop.data.repository.DevAgendaRepository
 import com.business.haircut.warjenbarbershop.data.repository.DevClientRepository
-import com.business.haircut.warjenbarbershop.data.repository.DevEmailEngineService
 import com.business.haircut.warjenbarbershop.data.repository.DevFinanceRepository
 import com.business.haircut.warjenbarbershop.data.repository.DevShopRepository
 import com.business.haircut.warjenbarbershop.domain.repository.AdminSettingsRepository
 import com.business.haircut.warjenbarbershop.domain.repository.AgendaRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ClientRepository
-import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 import com.business.haircut.warjenbarbershop.domain.repository.FinanceRepository
 import com.business.haircut.warjenbarbershop.domain.repository.GalleryRepository
 import com.business.haircut.warjenbarbershop.domain.repository.SettingsRepository
@@ -42,11 +40,9 @@ class AppContainer(context: Context) {
     val agendaRepository: AgendaRepository = DevAgendaRepository(sqlApiClient) { shopRepository.baseCutFee.value }
     val clientRepository: ClientRepository = DevClientRepository(sqlApiClient)
     val financeRepository: FinanceRepository = DevFinanceRepository(sqlApiClient)
-    val emailEngineService: EmailEngineService = DevEmailEngineService()
-    val settingsRepository: SettingsRepository = AppSettingsRepository(sqlApiClient, sessionStorage, deviceStorageHelper, emailEngineService)
+    val settingsRepository: SettingsRepository = AppSettingsRepository(sqlApiClient, sessionStorage, deviceStorageHelper)
     val adminSettingsRepository: AdminSettingsRepository = AppAdminSettingsRepository(
         sqlApiClient,
-        emailEngineService,
         sessionStorage
     )
     val userRoleRepository: UserRoleRepository = AppUserRoleRepository(sqlApiClient, sessionStorage)

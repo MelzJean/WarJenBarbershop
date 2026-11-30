@@ -53,9 +53,6 @@ fun StationSettingsScreen(
     onOpenPinSheet: () -> Unit = {},
     onDismissPinSheet: () -> Unit = {},
     onSavePin: (String) -> Unit = {},
-    onOpenNfcSheet: () -> Unit = {},
-    onDismissNfcSheet: () -> Unit = {},
-    onPairNfcDevice: (String) -> Unit = {},
     onDismissSignOutDialog: () -> Unit = {},
     onConfirmSignOut: () -> Unit = {},
     canManageRoles: Boolean = true,
@@ -71,7 +68,6 @@ fun StationSettingsScreen(
 ) {
     if (settings.showBufferSheet) BufferTimeSheet(onSelectBuffer = onSaveBuffer, onDismiss = onDismissBufferSheet)
     if (settings.showPinSheet) ChangeAccessPinSheet(onSavePin = onSavePin, onDismiss = onDismissPinSheet)
-    if (settings.showNfcSheet) PairNfcReaderSheet(onPairDevice = onPairNfcDevice, onDismiss = onDismissNfcSheet)
     if (settings.showCutFeeSheet) EditCutFeeSheet(settings.baseCutFeeText, onSaveFee = onSaveCutFee, onDismiss = onDismissCutFeeSheet)
     if (settings.showSignOutDialog) SignOutStationDialog(onConfirm = onConfirmSignOut, onDismiss = onDismissSignOutDialog)
     BoxWithConstraints(
@@ -102,7 +98,7 @@ fun StationSettingsScreen(
                         modifier = Modifier.weight(0.5f).fillMaxHeight().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet, onOpenNfcSheet)
+                        HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet)
                         if (canManageRoles) SettingsSectionGroup("TEAM & ROLE ACCESS") { SettingsArrowRow("Role & Staff Access", "Promote barbers or assign Co-Admin", onClick = onOpenRoleManagement) }
                         SettingsAboutSection(onReplayTour = onReplayTour, setupId = setupId)
                         statusMessage?.let { Text(it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
@@ -135,7 +131,7 @@ fun StationSettingsScreen(
                     ) {
                         ChairOperationsGroup(settings, canManageRoles, onToggleAutoNoShows, onToggleAvailableAsBarber, onOpenBufferSheet, onActionClick)
                     PaymentsAndPayoutsGroup(settings, canManageRoles, onToggleDailyStatement, onOpenCutFeeSheet, onActionClick)
-                    HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet, onOpenNfcSheet)
+                    HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet)
                     if (canManageRoles) SettingsSectionGroup("TEAM & ROLE ACCESS") { SettingsArrowRow("Role & Staff Access", "Promote barbers or assign Co-Admin", onClick = onOpenRoleManagement) }
                     SettingsAboutSection(onReplayTour = onReplayTour, setupId = setupId)
                     statusMessage?.let { Text(it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }

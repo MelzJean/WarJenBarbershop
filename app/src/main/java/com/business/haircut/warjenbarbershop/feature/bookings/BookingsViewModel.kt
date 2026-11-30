@@ -10,7 +10,6 @@ import com.business.haircut.warjenbarbershop.domain.model.AppointmentStatus
 import com.business.haircut.warjenbarbershop.domain.model.PaymentMethod
 import com.business.haircut.warjenbarbershop.domain.repository.AgendaRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ClientRepository
-import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 import com.business.haircut.warjenbarbershop.domain.repository.FinanceRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ShopRepository
 import com.business.haircut.warjenbarbershop.domain.repository.UserRoleRepository
@@ -26,7 +25,6 @@ import java.util.Locale
 class BookingsViewModel(
     private val agendaRepository: AgendaRepository,
     private val financeRepository: FinanceRepository,
-    private val emailEngineService: EmailEngineService,
     private val adminNotifier: AdminNotifier? = null,
     private val clientRepository: ClientRepository? = null,
     private val userRoleRepository: UserRoleRepository? = null,
@@ -103,7 +101,6 @@ class BookingsViewModel(
             shopName = "📍 WarJen Barbershop", shopAddress = "Get Directions →"
         )
         val cleanTitle = service.substringBefore("•").trim()
-        val priceText = String.format(Locale.US, "₱%.2f", resolvedPrice)
         val customerName = sessionStorage?.getSupabaseFullName()?.ifBlank { null } ?: "Customer"
         val customerUid = sessionStorage?.getSupabaseUid().orEmpty()
         viewModelScope.launch {
@@ -118,7 +115,6 @@ class BookingsViewModel(
                     val notifDate = scheduledDate.ifBlank { "Today" }
                     val notifTime = if (isNow) "Now" else shortTime
                     adminNotifier?.notify("New Booking", "$customerName booked a $cleanTitle on $notifDate at $notifTime")
-                    emailEngineService.sendBookingConfirmation("", customerName, cleanTitle, barber, slot, priceText)
                     _uiState.update {
                         it.copy(upcoming = savedBooking, bookingDraft = null, confirmedBooking = savedBooking, selectedSegment = BookingSegment.UPCOMING, statusMessage = null, hapticPulse = HapticPulse(HapticSignal.LIGHT))
                     }
@@ -138,7 +134,6 @@ class BookingsViewModel(
         viewModelScope.launch {
             agendaRepository.rescheduleAppointment(targetId, shortTime)
                 .onSuccess {
-                    emailEngineService.sendCancellationOrReschedule("", current.serviceSummary, newSlot)
                     _uiState.update {
                         it.copy(upcoming = current.copy(id = targetId, dateTimeText = newSlot, countdownLabel = "RESCHEDULED"), showRescheduleSheet = false, statusMessage = "Appointment rescheduled to $newSlot.", hapticPulse = HapticPulse(HapticSignal.LIGHT))
                     }
@@ -154,7 +149,6 @@ class BookingsViewModel(
             agendaRepository.cancelAppointment(targetId)
                 .onSuccess {
                     agendaRepository.refreshAppointments()
-                    emailEngineService.sendCancellationOrReschedule("", current.serviceSummary, "CANCELLED")
                     _uiState.update { it.copy(upcoming = null, showRescheduleSheet = false, statusMessage = "Booking cancelled.", hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
                 }
                 .onFailure { _uiState.update { it.copy(showRescheduleSheet = false, statusMessage = "Could not cancel your booking. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }

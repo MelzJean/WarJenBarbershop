@@ -2,6 +2,8 @@ package com.business.haircut.warjenbarbershop.feature.clients
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticSignal
 import com.business.haircut.warjenbarbershop.domain.model.AppointmentStatus
 import com.business.haircut.warjenbarbershop.domain.model.ClientProfile
 import com.business.haircut.warjenbarbershop.domain.model.formatTo12Hour
@@ -104,8 +106,17 @@ class ClientsViewModel(
         }
     }
 
-    fun onCallClientClick(client: ClientRecord) =
-        _uiState.update { it.copy(statusMessage = "Calling ${client.name} (${client.phone})...") }
+    fun onCallClientResult(clientName: String, hasPhone: Boolean, opened: Boolean) = _uiState.update {
+        val message = when {
+            !hasPhone -> "No phone number saved for $clientName."
+            !opened -> "No dialer app found."
+            else -> null
+        }
+        it.copy(
+            statusMessage = message,
+            hapticPulse = HapticPulse(if (message == null) HapticSignal.LIGHT else HapticSignal.WARNING)
+        )
+    }
 
     fun onEditFormulaClick(client: ClientRecord) =
         _uiState.update { it.copy(editingClient = client, statusMessage = null) }

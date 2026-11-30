@@ -3,14 +3,12 @@ package com.business.haircut.warjenbarbershop.data.repository
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.data.remote.SqlApiClient
 import com.business.haircut.warjenbarbershop.domain.repository.AdminSettingsRepository
-import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 
 /**
  * Coordinates Admin Station Settings across Supabase SQL and local prefs.
  */
 class AppAdminSettingsRepository(
     private val sqlApiClient: SqlApiClient,
-    private val emailEngineService: EmailEngineService,
     private val sessionStorage: SessionStorage
 ) : AdminSettingsRepository {
 
@@ -21,7 +19,7 @@ class AppAdminSettingsRepository(
         sqlApiClient.patchStaffUser(barberId, mapOf("auto_noshow_enabled" to enabled))
 
     override suspend fun toggleDailyReport(barberId: String, enabled: Boolean) {
-        emailEngineService.toggleDailyReport(barberId, enabled)
+        sessionStorage.saveBooleanPref("daily_closing_statement", enabled)
     }
 
     override suspend fun setBiometricUnlock(enabled: Boolean) {

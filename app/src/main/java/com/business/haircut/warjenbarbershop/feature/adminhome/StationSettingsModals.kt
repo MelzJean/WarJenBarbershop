@@ -129,36 +129,6 @@ internal fun ChangeAccessPinSheet(
 }
 
 @Composable
-internal fun PairNfcReaderSheet(
-    onPairDevice: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val devices = listOf("WarJen POS #01 (BLE)", "Stripe Reader M2")
-    WarJenModalSheet(onDismissRequest = onDismiss) {
-        Text("Pair NFC Tap-to-Pay Reader", color = WarJenColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(4.dp))
-        Text("Select a nearby Bluetooth terminal to pair with Chair 01.", color = WarJenColors.TextSecondary, fontSize = 12.sp)
-        Spacer(modifier = Modifier.height(14.dp))
-        devices.forEach { device ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(WarJenColors.SurfaceLowest)
-                    .border(1.dp, WarJenColors.BorderHairline, RoundedCornerShape(6.dp))
-                    .clickable { onPairDevice(device) }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(device, color = WarJenColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text("Pair →", color = WarJenColors.AntiqueBrass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-@Composable
 internal fun StationSignOutActions(
     isClockedIn: Boolean,
     onEndShiftClick: () -> Unit,

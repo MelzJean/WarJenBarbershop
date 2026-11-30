@@ -68,10 +68,8 @@ data class StationSettingsState(
     val revenueSplitLabel: String = "100% Tips to Barber • 70/30 Service Split",
     val baseCutFeeText: String = "₱80.00",
     val biometricStationUnlock: Boolean = true,
-    val nfcTerminalLabel: String = "Not connected",
     val showBufferSheet: Boolean = false,
     val showPinSheet: Boolean = false,
-    val showNfcSheet: Boolean = false,
     val showCutFeeSheet: Boolean = false,
     val showSignOutDialog: Boolean = false
 )

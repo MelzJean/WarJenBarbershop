@@ -3,6 +3,8 @@ package com.business.haircut.warjenbarbershop.feature.adminhome
 import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse
 import com.business.haircut.warjenbarbershop.core.designsystem.HapticSignal
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
+import com.business.haircut.warjenbarbershop.domain.model.Appointment
+import com.business.haircut.warjenbarbershop.domain.model.ClientProfile
 import com.business.haircut.warjenbarbershop.domain.repository.AdminSettingsRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ShopRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -140,5 +142,27 @@ internal class AdminStationHelper(
                 }
             }
             .onFailure { uiState.update { it.copy(statusMessage = "Could not update barber visibility. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }
+    }
+
+    fun findClientPhone(clientName: String, appointments: List<Appointment>, clients: List<ClientProfile>): String {
+        val cleanName = clientName.trim()
+        val matchedId = appointments
+            .lastOrNull { it.clientName.equals(cleanName, ignoreCase = true) && it.clientId.isNotBlank() }
+            ?.clientId.orEmpty()
+        return clients.firstOrNull {
+            (matchedId.isNotBlank() && it.clientId == matchedId) || it.name.equals(cleanName, ignoreCase = true)
+        }?.phone.orEmpty()
+    }
+
+    fun onCallClientResult(clientName: String, hasPhone: Boolean, opened: Boolean) = uiState.update {
+        val message = when {
+            !hasPhone -> "No phone number saved for $clientName."
+            !opened -> "No dialer app found."
+            else -> null
+        }
+        it.copy(
+            statusMessage = message,
+            hapticPulse = HapticPulse(if (message == null) HapticSignal.LIGHT else HapticSignal.WARNING)
+        )
     }
 }

@@ -37,4 +37,16 @@ object ExternalAppLauncher {
         }
         return runCatching { context.startActivity(intent) }.isSuccess
     }
+
+    fun hasDialablePhone(rawPhone: String): Boolean =
+        rawPhone.count { it.isDigit() } >= 3
+
+    fun openDialer(context: Context, phone: String): Boolean {
+        val clean = phone.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+        if (clean.count { it.isDigit() } < 3) return false
+        val intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", clean, null)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching { context.startActivity(intent) }.isSuccess
+    }
 }

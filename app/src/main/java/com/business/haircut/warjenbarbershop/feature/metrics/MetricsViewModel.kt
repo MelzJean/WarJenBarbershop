@@ -7,7 +7,6 @@ import com.business.haircut.warjenbarbershop.domain.model.Appointment
 import com.business.haircut.warjenbarbershop.domain.model.AppointmentStatus
 import com.business.haircut.warjenbarbershop.domain.model.ShopService
 import com.business.haircut.warjenbarbershop.domain.repository.AgendaRepository
-import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 import com.business.haircut.warjenbarbershop.domain.repository.FinanceRepository
 import com.business.haircut.warjenbarbershop.domain.repository.ShopRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +24,6 @@ import kotlin.math.roundToInt
 
 class MetricsViewModel(
     private val financeRepository: FinanceRepository,
-    private val emailEngineService: EmailEngineService,
     private val agendaRepository: AgendaRepository? = null,
     private val shopRepository: ShopRepository? = null,
     private val deviceStorageHelper: DeviceStorageHelper? = null

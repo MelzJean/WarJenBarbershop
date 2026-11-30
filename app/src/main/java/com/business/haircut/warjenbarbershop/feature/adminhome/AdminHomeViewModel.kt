@@ -119,9 +119,6 @@ class AdminHomeViewModel(
     fun onOpenPinSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showPinSheet = true)) }
     fun onDismissPinSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showPinSheet = false)) }
     fun onSavePin(newPin: String) = viewModelScope.launch { station.savePin(newPin) }
-    fun onOpenNfcSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showNfcSheet = true)) }
-    fun onDismissNfcSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showNfcSheet = false)) }
-    fun onPairNfcDevice(device: String) = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showNfcSheet = false, nfcTerminalLabel = "● Connected ($device)"), statusMessage = "Paired with $device.") }
     fun onOpenCutFeeSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showCutFeeSheet = true)) }
     fun onDismissCutFeeSheet() = _uiState.update { it.copy(stationSettings = it.stationSettings.copy(showCutFeeSheet = false)) }
     fun onSaveCutFee(rawFee: String) = viewModelScope.launch { station.saveCutFee(rawFee) }
@@ -173,7 +170,9 @@ class AdminHomeViewModel(
     }
     fun onToggleClockInOut() = viewModelScope.launch { station.toggleClockInOut() }
     fun onToggleAvailableAsBarber() = viewModelScope.launch { station.toggleAvailableAsBarber() }
-    fun onCallClientClick(clientName: String) = _uiState.update { it.copy(statusMessage = "Calling $clientName...") }
+    fun findClientPhone(clientName: String): String =
+        station.findClientPhone(clientName, agendaRepository.appointments.value, clientRepository?.clients?.value.orEmpty())
+    fun onCallClientResult(clientName: String, hasPhone: Boolean, opened: Boolean) = station.onCallClientResult(clientName, hasPhone, opened)
     fun onUpdateAppointmentNote(slotId: String, note: String) = viewModelScope.launch {
         agendaRepository.updateAppointmentNote(slotId, note).onFailure { _uiState.update { it.copy(statusMessage = "Could not save note. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) } }
     }

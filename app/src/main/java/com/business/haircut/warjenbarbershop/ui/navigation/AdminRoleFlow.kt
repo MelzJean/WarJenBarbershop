@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulseEffect
 import com.business.haircut.warjenbarbershop.core.designsystem.ProvideSpotlightRegistry
@@ -39,7 +40,7 @@ internal fun AdminRoleFlow(
     }
     val clientsViewModel = flowViewModel { ClientsViewModel(container.clientRepository, container.agendaRepository) }
     val metricsViewModel = flowViewModel {
-        MetricsViewModel(container.financeRepository, container.emailEngineService, container.agendaRepository, container.shopRepository, container.deviceStorageHelper)
+        MetricsViewModel(container.financeRepository, container.agendaRepository, container.shopRepository, container.deviceStorageHelper)
     }
     val shopViewModel = flowViewModel { ShopViewModel(container.shopRepository, container.sessionStorage, container.userRoleRepository, container.agendaRepository) }
     val roleManagementViewModel = flowViewModel { RoleManagementViewModel(container.userRoleRepository) }
@@ -52,6 +53,7 @@ internal fun AdminRoleFlow(
     val roleState by roleManagementViewModel.uiState.collectAsStateWithLifecycle()
     val galleryState by galleryViewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val tabHistory = remember { mutableStateListOf<AdminTab>() }
     var showWalkthrough by remember {
         mutableStateOf(!container.sessionStorage.hasCompletedWalkthrough(isStaff = true))
@@ -59,6 +61,7 @@ internal fun AdminRoleFlow(
     val staffTourSteps = remember { buildStaffTourSteps() }
 
     HapticPulseEffect(adminState.hapticPulse)
+    HapticPulseEffect(clientsState.hapticPulse)
     HapticPulseEffect(shopState.hapticPulse)
     HapticPulseEffect(roleState.hapticPulse)
 
@@ -149,7 +152,7 @@ internal fun AdminRoleFlow(
         onDismissQueueSheet = adminHomeViewModel::onDismissQueueSheet,
         onSeatQueueEntry = adminHomeViewModel::onSeatQueueEntry,
         onRemoveQueueEntry = adminHomeViewModel::onRemoveQueueEntry,
-        onCallClientClick = adminHomeViewModel::onCallClientClick,
+        onCallClientClick = { name -> launchClientDialer(context, name, adminHomeViewModel.findClientPhone(name), adminHomeViewModel::onCallClientResult) },
         onCompleteCutClick = adminHomeViewModel::onCompleteCutClick,
         onAddWalkInClick = { adminHomeViewModel.onAddWalkInClick() },
         onSignOutClick = adminHomeViewModel::onOpenStationSettings,

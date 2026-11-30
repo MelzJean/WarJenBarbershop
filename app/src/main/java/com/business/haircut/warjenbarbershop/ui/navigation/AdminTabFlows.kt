@@ -35,7 +35,7 @@ internal fun hasAdminBackTarget(
 ): Boolean = galleryState.showAddSheet || adminState.showGallery ||
     adminState.showRoleManagement || adminState.stationSettings.showSignOutDialog ||
     adminState.stationSettings.showBufferSheet || adminState.stationSettings.showPinSheet ||
-    adminState.stationSettings.showNfcSheet || adminState.stationSettings.showCutFeeSheet || adminState.showStationSettings ||
+    adminState.stationSettings.showCutFeeSheet || adminState.showStationSettings ||
     adminState.checkoutSlot != null || adminState.showQueueSheet || adminState.showWalkInSheet ||
     clientsState.selectedHistoryClient != null || clientsState.showAddClientSheet ||
     clientsState.editingClient != null ||
@@ -65,7 +65,6 @@ internal fun AdminFlowBackHandler(
             adminState.stationSettings.showSignOutDialog -> adminHomeViewModel.onDismissSignOutDialog()
             adminState.stationSettings.showBufferSheet -> adminHomeViewModel.onDismissBufferSheet()
             adminState.stationSettings.showPinSheet -> adminHomeViewModel.onDismissPinSheet()
-            adminState.stationSettings.showNfcSheet -> adminHomeViewModel.onDismissNfcSheet()
             adminState.stationSettings.showCutFeeSheet -> adminHomeViewModel.onDismissCutFeeSheet()
             adminState.showStationSettings -> adminHomeViewModel.onCloseStationSettings()
             adminState.checkoutSlot != null -> adminHomeViewModel.onDismissCheckout()
@@ -82,18 +81,30 @@ internal fun AdminFlowBackHandler(
     }
 }
 
+internal fun launchClientDialer(
+    context: android.content.Context,
+    clientName: String,
+    phone: String,
+    onResult: (clientName: String, hasPhone: Boolean, opened: Boolean) -> Unit
+) {
+    val hasPhone = com.business.haircut.warjenbarbershop.core.platform.ExternalAppLauncher.hasDialablePhone(phone)
+    val opened = if (hasPhone) com.business.haircut.warjenbarbershop.core.platform.ExternalAppLauncher.openDialer(context, phone) else false
+    onResult(clientName, hasPhone, opened)
+}
+
 @Composable
 internal fun AdminClientsTabContent(
     clientsState: ClientsUiState,
     clientsViewModel: ClientsViewModel,
     adminHomeViewModel: AdminHomeViewModel
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     ClientsScreen(
         uiState = clientsState,
         onSearchQueryChanged = clientsViewModel::onSearchQueryChanged,
         onFilterSelected = clientsViewModel::onFilterSelected,
         onAddClientClick = clientsViewModel::onAddClientClick,
-        onCallClientClick = clientsViewModel::onCallClientClick,
+        onCallClientClick = { client -> launchClientDialer(context, client.name, client.phone, clientsViewModel::onCallClientResult) },
         onBookNextCutClick = { client -> adminHomeViewModel.onAddWalkInClick(client.name) },
         onEditFormulaClick = clientsViewModel::onEditFormulaClick,
         onDismissEditFormula = clientsViewModel::onDismissEditFormula,

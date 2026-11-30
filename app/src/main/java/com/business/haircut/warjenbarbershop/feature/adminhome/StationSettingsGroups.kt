@@ -64,14 +64,11 @@ internal fun PaymentsAndPayoutsGroup(
 internal fun HardwareSecurityGroup(
     s: StationSettingsState,
     onToggleBio: () -> Unit,
-    onOpenPin: () -> Unit,
-    onOpenNfc: () -> Unit
+    onOpenPin: () -> Unit
 ) {
     SettingsSectionGroup("HARDWARE & ACCESS CONTROL") {
         SettingsToggleRow("Biometric Station Unlock", "Use Fingerprint / Face Unlock between cuts", s.biometricStationUnlock, onToggleBio)
         SettingsDivider()
         SettingsArrowRow("Terminal Access PIN", "6-digit PIN used for manual chair sign-in", onClick = onOpenPin)
-        SettingsDivider()
-        SettingsArrowRow("NFC Tap-to-Pay Terminal", s.nfcTerminalLabel, onClick = onOpenNfc)
     }
 }

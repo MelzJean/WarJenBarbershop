@@ -3,7 +3,6 @@ package com.business.haircut.warjenbarbershop.data.repository
 import com.business.haircut.warjenbarbershop.core.platform.DeviceStorageHelper
 import com.business.haircut.warjenbarbershop.core.session.SessionStorage
 import com.business.haircut.warjenbarbershop.data.remote.SqlApiClient
-import com.business.haircut.warjenbarbershop.domain.repository.EmailEngineService
 import com.business.haircut.warjenbarbershop.domain.repository.SettingsRepository
 
 /**
@@ -12,8 +11,7 @@ import com.business.haircut.warjenbarbershop.domain.repository.SettingsRepositor
 class AppSettingsRepository(
     private val sqlApiClient: SqlApiClient,
     private val sessionStorage: SessionStorage,
-    private val deviceStorageHelper: DeviceStorageHelper,
-    private val emailEngineService: EmailEngineService
+    private val deviceStorageHelper: DeviceStorageHelper
 ) : SettingsRepository {
 
     override suspend fun updateSmsAlerts(clientId: String, enabled: Boolean): Result<Unit> {

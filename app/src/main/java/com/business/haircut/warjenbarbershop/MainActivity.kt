@@ -9,8 +9,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import com.business.haircut.warjenbarbershop.core.designsystem.touchTapHaptics
 import com.business.haircut.warjenbarbershop.core.di.LocalAppContainer
 import com.business.haircut.warjenbarbershop.ui.navigation.WarJenAppHost
 import com.business.haircut.warjenbarbershop.ui.theme.WarJenBarbershopTheme
@@ -33,7 +37,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             WarJenBarbershopTheme {
                 CompositionLocalProvider(LocalAppContainer provides appContainer) {
-                    WarJenAppHost()
+                    Box(modifier = Modifier.fillMaxSize().touchTapHaptics()) {
+                        WarJenAppHost()
+                    }
                 }
             }
         }

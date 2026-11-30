@@ -1,6 +1,7 @@
 package com.business.haircut.warjenbarbershop.feature.clients
 
 import androidx.compose.runtime.Immutable
+import com.business.haircut.warjenbarbershop.core.designsystem.HapticPulse
 
 enum class ClientFilter(val label: String) {
     ALL("All"),
@@ -50,5 +51,6 @@ data class ClientsUiState(
     val selectedHistoryClient: ClientRecord? = null,
     val selectedHistoryItems: List<CustomerHistoryEntry> = emptyList(),
     val showAddClientSheet: Boolean = false,
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val hapticPulse: HapticPulse? = null
 )
