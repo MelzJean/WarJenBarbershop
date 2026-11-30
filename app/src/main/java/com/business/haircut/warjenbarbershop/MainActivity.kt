@@ -8,7 +8,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,10 +22,6 @@ import com.business.haircut.warjenbarbershop.ui.theme.WarJenBarbershopTheme
 class MainActivity : ComponentActivity() {
 
     private val appContainer by lazy { (application as WarJenApp).container }
-
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { _ -> }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,7 +55,11 @@ class MainActivity : ComponentActivity() {
             ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED
         }
         if (needed.isNotEmpty()) {
-            permissionLauncher.launch(needed.toTypedArray())
+            requestPermissions(needed.toTypedArray(), REQUEST_PERMISSIONS)
         }
+    }
+
+    private companion object {
+        const val REQUEST_PERMISSIONS = 1001
     }
 }
