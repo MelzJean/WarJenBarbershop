@@ -33,7 +33,7 @@ class ShopViewModel(
     init {
         val directoryFlow = userRoleRepository?.directory ?: MutableStateFlow(emptyList())
         val apptsFlow = agendaRepository?.appointments ?: MutableStateFlow(emptyList())
-        combine(shopRepository.queueState, shopRepository.services, shopRepository.clockLogs, directoryFlow, apptsFlow) { queue, services, logs, directory, appts ->
+        combine(shopRepository.queueState, shopRepository.baseCutFee, shopRepository.clockLogs, directoryFlow, apptsFlow) { queue, baseCutFee, logs, directory, appts ->
             val staffUsers = directory.filter { it.role != UserRole.CUSTOMER }
                 .sortedBy { if (it.role == UserRole.ADMIN) 0 else 1 }
             val usedChairs = mutableSetOf<Int>()
@@ -91,10 +91,7 @@ class ShopViewModel(
                     estWaitMins = queue.estWaitMins,
                     rosterHeader = "ACTIVE CHAIR ROSTER ($onDutyCount ON DUTY)",
                     chairs = roster,
-                    services = services.map { s ->
-                        ServiceMenuItem(s.serviceId, s.title, "${s.durationDetail} • ${s.durationMins}m", String.format(Locale.US, "₱%.2f", s.price))
-                    },
-                    activeServiceCount = services.size
+                    baseCutFeeText = String.format(Locale.US, "₱%.2f", baseCutFee)
                 )
             }
         }.launchIn(viewModelScope)
@@ -110,23 +107,6 @@ class ShopViewModel(
                 .onFailure {
                     _uiState.update { it.copy(statusMessage = "Could not update walk-in queue. Please try again.", hapticPulse = HapticPulse(HapticSignal.WARNING)) }
                 }
-        }
-    }
-
-    fun onEditMenuClick() = _uiState.update { state ->
-        state.copy(editingService = state.services.firstOrNull(), statusMessage = null)
-    }
-
-    fun onDismissEditService() = _uiState.update { it.copy(editingService = null) }
-
-    fun onSaveService(id: String, priceText: String, durationDetail: String) {
-        val parsedPrice = priceText.replace("₱", "").replace("$", "").trim().toDoubleOrNull()
-        viewModelScope.launch {
-            val current = shopRepository.services.value.firstOrNull { it.serviceId == id }
-            if (current != null) {
-                shopRepository.updateService(id, parsedPrice ?: current.price, durationDetail.ifBlank { current.durationDetail })
-            }
-            _uiState.update { it.copy(editingService = null, statusMessage = "Service pricing updated.", hapticPulse = HapticPulse(HapticSignal.LIGHT)) }
         }
     }
 

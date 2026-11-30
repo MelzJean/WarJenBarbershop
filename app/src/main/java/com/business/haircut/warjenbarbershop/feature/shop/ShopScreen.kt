@@ -33,11 +33,8 @@ fun ShopScreen(
     uiState: ShopUiState,
     onToggleWalkIns: () -> Unit,
     onSettingsClick: () -> Unit,
-    onEditMenuClick: () -> Unit,
     onTogglePauseShop: () -> Unit,
     modifier: Modifier = Modifier,
-    onDismissEditService: () -> Unit = {},
-    onSaveService: (String, String, String) -> Unit = { _, _, _ -> },
     onManageRolesClick: () -> Unit = {},
     onOpenGalleryClick: () -> Unit = {},
     onEditHoursClick: () -> Unit = {},
@@ -49,14 +46,6 @@ fun ShopScreen(
             currentHours = uiState.todayHours,
             onSaveHours = onSaveHours,
             onDismiss = onDismissEditHours
-        )
-    }
-    uiState.editingService?.let { svc ->
-        EditServiceSheet(
-            services = uiState.services,
-            initialService = svc,
-            onSaveService = onSaveService,
-            onDismiss = onDismissEditService
         )
     }
     BoxWithConstraints(
@@ -102,11 +91,7 @@ fun ShopScreen(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        ServiceMenuCard(
-                            activeCount = uiState.activeServiceCount,
-                            services = uiState.services,
-                            onEditMenuClick = onEditMenuClick
-                        )
+                        ServiceMenuCard(baseCutFeeText = uiState.baseCutFeeText)
                         OperatingHoursBar(
                             todayHours = uiState.todayHours,
                             isShopPaused = uiState.isShopPaused,
@@ -161,11 +146,7 @@ fun ShopScreen(
                         onToggleWalkIns = onToggleWalkIns
                     )
                     ChairRosterSection(header = uiState.rosterHeader, chairs = uiState.chairs)
-                    ServiceMenuCard(
-                        activeCount = uiState.activeServiceCount,
-                        services = uiState.services,
-                        onEditMenuClick = onEditMenuClick
-                    )
+                    ServiceMenuCard(baseCutFeeText = uiState.baseCutFeeText)
                     OperatingHoursBar(
                         todayHours = uiState.todayHours,
                         isShopPaused = uiState.isShopPaused,
@@ -190,5 +171,5 @@ fun ShopScreen(
 @Preview(name = "Tablet Landscape", widthDp = 1280, heightDp = 800, showBackground = true)
 @Composable
 private fun ShopScreenPreview() {
-    WarJenBarbershopTheme { ShopScreen(ShopUiState(), {}, {}, {}, {}) }
+    WarJenBarbershopTheme { ShopScreen(ShopUiState(), {}, {}, {}) }
 }

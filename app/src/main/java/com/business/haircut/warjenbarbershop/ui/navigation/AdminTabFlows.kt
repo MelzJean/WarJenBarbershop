@@ -39,7 +39,7 @@ internal fun hasAdminBackTarget(
     adminState.checkoutSlot != null || adminState.showQueueSheet || adminState.showWalkInSheet ||
     clientsState.selectedHistoryClient != null || clientsState.showAddClientSheet ||
     clientsState.editingClient != null ||
-    shopState.showEditHoursSheet || shopState.editingService != null ||
+    shopState.showEditHoursSheet ||
     tabHistory.isNotEmpty() || adminState.selectedTab != AdminTab.AGENDA
 
 @Composable
@@ -74,7 +74,6 @@ internal fun AdminFlowBackHandler(
             clientsState.showAddClientSheet -> clientsViewModel.onDismissAddClient()
             clientsState.editingClient != null -> clientsViewModel.onDismissEditFormula()
             shopState.showEditHoursSheet -> shopViewModel.onDismissEditHours()
-            shopState.editingService != null -> shopViewModel.onDismissEditService()
             tabHistory.isNotEmpty() -> adminHomeViewModel.onTabSelected(tabHistory.removeAt(tabHistory.lastIndex))
             adminState.selectedTab != AdminTab.AGENDA -> adminHomeViewModel.onTabSelected(AdminTab.AGENDA)
         }
@@ -143,10 +142,7 @@ internal fun AdminShopTabContent(
         uiState = effectiveShopState,
         onToggleWalkIns = shopViewModel::onToggleWalkIns,
         onSettingsClick = adminHomeViewModel::onOpenStationSettings,
-        onEditMenuClick = shopViewModel::onEditMenuClick,
         onTogglePauseShop = shopViewModel::onTogglePauseShop,
-        onDismissEditService = shopViewModel::onDismissEditService,
-        onSaveService = shopViewModel::onSaveService,
         onManageRolesClick = adminHomeViewModel::onOpenRoleManagement,
         onOpenGalleryClick = adminHomeViewModel::onOpenGallery,
         onEditHoursClick = shopViewModel::onEditHoursClick,

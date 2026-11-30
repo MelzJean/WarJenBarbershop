@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,57 +27,33 @@ import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
 
 @Composable
 internal fun ServiceMenuCard(
-    activeCount: Int,
-    services: List<ServiceMenuItem>,
-    onEditMenuClick: () -> Unit,
+    baseCutFeeText: String,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "SERVICE MENU ($activeCount ACTIVE)",
+            text = "CUT PRICING",
             color = WarJenColors.TextSecondary,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.6.sp
         )
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
                 .background(WarJenColors.SurfaceSlate)
                 .border(1.dp, WarJenColors.BorderHairline, RoundedCornerShape(8.dp))
-                .padding(16.dp)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            services.forEachIndexed { index, item ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = item.name, color = WarJenColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(text = item.durationDetail, color = WarJenColors.TextSecondary, fontSize = 12.sp)
-                    }
-                    Text(text = item.priceText, color = WarJenColors.AntiqueBrass, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
-                if (index < services.lastIndex) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), thickness = 1.dp, color = WarJenColors.BorderSubtle)
-                }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = "Standard Haircut", color = WarJenColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(text = "Single cut rate set by Admin", color = WarJenColors.TextSecondary, fontSize = 12.sp)
             }
-            Spacer(modifier = Modifier.height(14.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(30.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(WarJenColors.BorderSubtle)
-                    .border(1.dp, WarJenColors.BorderHairline, RoundedCornerShape(4.dp))
-                    .clickable(onClick = onEditMenuClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = "Edit Full Menu & Pricing →", color = WarJenColors.AntiqueBrass, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-            }
+            Text(text = baseCutFeeText, color = WarJenColors.AntiqueBrass, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

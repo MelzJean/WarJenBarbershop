@@ -19,14 +19,6 @@ data class ChairRosterItem(
 )
 
 @Immutable
-data class ServiceMenuItem(
-    val id: String,
-    val name: String,
-    val durationDetail: String,
-    val priceText: String
-)
-
-@Immutable
 data class ShopUiState(
     val shopSubtitle: String = "WarJen Barbershop",
     val acceptWalkIns: Boolean = false,
@@ -34,12 +26,10 @@ data class ShopUiState(
     val estWaitMins: Int = 0,
     val rosterHeader: String = "ACTIVE CHAIR ROSTER (0 ON DUTY)",
     val chairs: List<ChairRosterItem> = emptyList(),
-    val activeServiceCount: Int = 0,
-    val services: List<ServiceMenuItem> = emptyList(),
+    val baseCutFeeText: String = "₱80.00",
     val todayHours: String = "09:00 AM – 07:00 PM",
     val isShopPaused: Boolean = false,
     val canManageRoles: Boolean = true,
-    val editingService: ServiceMenuItem? = null,
     val showEditHoursSheet: Boolean = false,
     val statusMessage: String? = null,
     val hapticPulse: HapticPulse? = null

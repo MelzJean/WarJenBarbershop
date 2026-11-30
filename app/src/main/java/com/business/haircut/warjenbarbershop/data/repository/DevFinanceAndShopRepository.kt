@@ -160,12 +160,6 @@ class DevShopRepository(
         _chairState.value = LiveChairState(chairId, status, clientName, ts)
     }
 
-    override suspend fun updateService(serviceId: String, price: Double, durationDetail: String) {
-        _services.update { list ->
-            list.map { svc -> if (svc.serviceId == serviceId) svc.copy(price = price, durationDetail = durationDetail) else svc }
-        }
-    }
-
     override fun clearCache() {
         val persistedOpen = sessionStorage?.loadBooleanPref(KEY_QUEUE_OPEN, false) ?: false
         _queueState.value = LiveQueueState(isOpen = persistedOpen, waitingCount = 0, estWaitMins = 15, activeBarbersCount = 0)

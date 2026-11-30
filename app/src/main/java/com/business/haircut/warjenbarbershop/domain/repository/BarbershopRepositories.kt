@@ -59,7 +59,6 @@ interface ShopRepository {
     suspend fun recordClockToggle(staffId: String, staffName: String, roleLabel: String, timeLabel: String): Result<Boolean>
     suspend fun setStaffBarberMode(staffId: String, staffName: String, isBarber: Boolean): Result<Unit> = Result.success(Unit)
     suspend fun updateChairState(chairId: String, status: String, clientName: String)
-    suspend fun updateService(serviceId: String, price: Double, durationDetail: String)
     fun clearCache()
 }
 
