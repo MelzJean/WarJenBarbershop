@@ -71,13 +71,5 @@ internal fun StaffLoginForm(
                 Text("Continue", color = WarJenColors.Obsidian, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
         }
-        if (uiState.deviceId.isNotBlank()) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "Device ID: ${uiState.deviceId} • Locked to one name per device",
-                color = WarJenColors.TextSecondary,
-                fontSize = 11.sp
-            )
-        }
     }
 }

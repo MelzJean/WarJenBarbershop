@@ -62,13 +62,13 @@ class AppGalleryRepository(
     override suspend fun refreshGallery() {
         val raw = remoteGalleryClient.fetchGallery()
         if (raw == null) {
-            if (_cuts.value.isEmpty()) _cuts.value = starterCuts.filterNot { it.id in dismissedStarterIds }
+            if (_cuts.value.isEmpty()) _cuts.value = starterCuts.filterNot { it.id in dismissedStarterIds }.sortedAlphabetically()
             return
         }
         val remote = parseCuts(raw)
         val existingUrls = remote.map { it.imageUrl }.toSet()
         val localStarters = starterCuts.filter { it.imageUrl !in existingUrls && it.id !in dismissedStarterIds }
-        _cuts.value = remote + localStarters
+        _cuts.value = (remote + localStarters).sortedAlphabetically()
     }
 
     override suspend fun addCutWithBytes(
@@ -93,7 +93,7 @@ class AppGalleryRepository(
         if (res.isFailure) return Result.failure(res.exceptionOrNull() ?: IllegalStateException("Save failed."))
         val inserted = res.getOrNull()?.let(::parseCuts)?.firstOrNull()
         if (inserted != null) {
-            _cuts.update { listOf(inserted) + it }
+            _cuts.update { (listOf(inserted) + it).sortedAlphabetically() }
         } else {
             refreshGallery()
         }
@@ -116,6 +116,9 @@ class AppGalleryRepository(
         _cuts.value = emptyList()
         dismissedStarterIds.clear()
     }
+
+    private fun List<GalleryCutItem>.sortedAlphabetically(): List<GalleryCutItem> =
+        sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title.trim() })
 
     private fun parseCuts(json: String): List<GalleryCutItem> = runCatching {
         val arr = JSONArray(json)

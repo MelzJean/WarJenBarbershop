@@ -24,7 +24,6 @@ class StaffLoginViewModel(
 
     private val _uiState = MutableStateFlow(
         StaffLoginUiState(
-            deviceId = deviceId,
             isRestoringSession = !sessionStorage?.getSupabaseUid().isNullOrBlank() &&
                 !sessionStorage?.getSupabaseAccessToken().isNullOrBlank() &&
                 supabaseAuthClient != null
