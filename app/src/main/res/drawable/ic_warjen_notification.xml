@@ -3,20 +3,23 @@
     android:height="24dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:pathData="M54,16L84,28L84,57Q82,77 54,91Q26,77 24,57L24,28Z"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineJoin="round"
-        android:strokeWidth="6" />
+    <!-- WJ monogram -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M32,43L37,43L42,57L47,47L52,57L57,43L62,43L55,63L50,63L47,55L44,63L39,63Z" />
+        android:pathData="M29,14H35L40,26L45,17L50,26L55,14H61L54,32H48L45,24L42,32H36Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M58,43H75V47H69V56Q69,64 61,64Q56,64 53,60L57,57Q59,60 61,60Q64,60 64,56V47H58Z" />
+        android:pathData="M62,14H79V19H73V26Q73,33 65,33Q60,33 57,29L61,26Q63,28 65,28Q68,28 68,25V19H62Z" />
+    <!-- Comb (left) -->
     <path
-        android:pathData="M36,70H72"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="4" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M21,40H32V43H26V45H32V48H26V50H32V53H26V55H32V58H26V60H32V63H26V65H32V68H26V70H32V73H26V75H32V78H26V80H32V84H21Q18,84 18,81V43Q18,40 21,40Z" />
+    <!-- Barber pole (center) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M47,42Q54,35 61,42H63V46H45V42ZM47,48H61V80H47ZM45,82H63V86H61Q54,93 47,86H45Z" />
+    <!-- Scissors (right) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M73,41L81,62L89,41H93L83,67L86,74A5,5 0 1 1 82,78L81,73L80,78A5,5 0 1 1 76,74L79,67L69,41Z" />
 </vector>
