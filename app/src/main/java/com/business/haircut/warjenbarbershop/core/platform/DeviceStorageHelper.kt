@@ -1,5 +1,6 @@
 package com.business.haircut.warjenbarbershop.core.platform
 
+import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -7,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -16,6 +18,12 @@ import java.io.FileOutputStream
  * Safely clears app cache directory and exports PNG images off the main thread.
  */
 class DeviceStorageHelper(private val context: Context) {
+
+    @SuppressLint("HardwareIds")
+    fun getDeviceId(): String = Settings.Secure.getString(
+        context.contentResolver,
+        Settings.Secure.ANDROID_ID
+    ).orEmpty().trim()
 
     suspend fun clearAppCache(): Boolean = withContext(Dispatchers.IO) {
         runCatching {

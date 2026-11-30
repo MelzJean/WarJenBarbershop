@@ -29,6 +29,43 @@ class AppUserRoleRepository(
     private val _directory = MutableStateFlow<List<UserDirectoryEntry>>(emptyList())
     override val directory: StateFlow<List<UserDirectoryEntry>> = _directory.asStateFlow()
 
+    override suspend fun signInWithDevice(deviceId: String, fullName: String): Result<Unit> {
+        isGuestPreview = false
+        val cleanDevice = deviceId.trim()
+        val cleanName = fullName.trim()
+        if (cleanDevice.isBlank()) return Result.failure(IllegalStateException("Could not read this device's ID."))
+        if (cleanName.isBlank()) return Result.failure(IllegalArgumentException("Enter both your first name and last name."))
+        val raw = sqlApiClient.deviceSignIn(cleanDevice, cleanName).getOrElse { err ->
+            val msg = if (err.message?.contains("PGRST202") == true || err.message?.contains("404") == true) {
+                "Server needs the latest device sign-in SQL setup."
+            } else {
+                "Could not verify device sign-in. Please try again."
+            }
+            return Result.failure(IllegalStateException(msg, err))
+        }
+        val obj = runCatching { JSONObject(raw) }.getOrNull()
+            ?: return Result.failure(IllegalStateException("Invalid server sign-in response."))
+        return when (obj.optString("status")) {
+            "DEVICE_LOCKED" -> {
+                val locked = obj.optString("locked_name", "another account").trim().ifBlank { "another account" }
+                Result.failure(IllegalStateException("This device is locked to $locked. Enter $locked to sign in."))
+            }
+            "NAME_TAKEN" -> Result.failure(IllegalStateException("$cleanName is already registered on another device."))
+            "INVALID_INPUT" -> Result.failure(IllegalArgumentException("Enter a valid name to continue."))
+            "OK" -> {
+                val id = obj.optCleanString("id")
+                val canonicalName = obj.optCleanString("full_name", cleanName)
+                val chair = if (obj.isNull("assigned_chair")) null else obj.optInt("assigned_chair")
+                val resolved = resolveAppRole(UserRole.fromDb(obj.optCleanString("role", "customer")), chair, id, canonicalName)
+                _currentRole.value = resolved
+                sessionStorage?.updateSupabaseFullName(canonicalName)
+                sessionStorage?.saveCachedRole(resolved)
+                Result.success(Unit)
+            }
+            else -> Result.failure(IllegalStateException("Could not complete device sign-in."))
+        }
+    }
+
     override suspend fun refreshRoleForUid(uid: String, fullName: String): Result<Unit> {
         isGuestPreview = false
         val cleanUid = uid.trim()
@@ -36,23 +73,17 @@ class AppUserRoleRepository(
         val raw = sqlApiClient.fetchUserProfileByUid(cleanUid)
             ?: return Result.failure(IllegalStateException("Could not check your role."))
         val entry = raw.takeIf { it.isNotBlank() }?.let { parseEntries(it).firstOrNull() }
-        val resolved = if (entry == null) {
-            val displayName = fullName.trim().ifBlank { "WarJen Member" }
-            val insertRes = sqlApiClient.insertCustomerProfileForUid(cleanUid, displayName)
-            if (insertRes.isFailure) {
-                return Result.failure(insertRes.exceptionOrNull() ?: IllegalStateException("Could not save user profile."))
-            }
-            AppRole.Customer
-        } else {
-            when (entry.role) {
-                UserRole.ADMIN, UserRole.CO_ADMIN -> AppRole.Admin
-                UserRole.BARBER -> AppRole.Barber(entry.assignedChair ?: 1, entry.id, entry.fullName)
-                UserRole.CUSTOMER -> AppRole.Customer
-            }
-        }
+            ?: return Result.failure(IllegalStateException("Profile not registered to this device."))
+        val resolved = resolveAppRole(entry.role, entry.assignedChair, entry.id, entry.fullName)
         _currentRole.value = resolved
         sessionStorage?.saveCachedRole(resolved)
         return Result.success(Unit)
+    }
+
+    private fun resolveAppRole(role: UserRole, chair: Int?, id: String, fullName: String): AppRole = when (role) {
+        UserRole.ADMIN, UserRole.CO_ADMIN -> AppRole.Admin
+        UserRole.BARBER -> AppRole.Barber(chair ?: 1, id, fullName)
+        UserRole.CUSTOMER -> AppRole.Customer
     }
 
     override suspend fun refreshDirectory() {

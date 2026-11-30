@@ -112,6 +112,14 @@ internal fun StaffLoginForm(
             }
         } else {
             Spacer(modifier = Modifier.height(12.dp))
+            if (uiState.deviceId.isNotBlank()) {
+                Text(
+                    text = "Device ID: ${uiState.deviceId} • Locked to one name per device",
+                    color = WarJenColors.TextSecondary,
+                    fontSize = 11.sp
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
             Text(
                 text = "Need staff access? Enter your name and continue, then copy your Setup ID in Profile → Settings and send it to the shop owner.",
                 color = WarJenColors.TextMuted,

@@ -18,8 +18,121 @@ $$;
 revoke all on function public.is_shop_staff() from public;
 grant execute on function public.is_shop_staff() to authenticated;
 
--- 1. user_profiles (anonymous auth UID -> staff/customer role)
+create or replace function public.device_sign_in(p_device_id text, p_full_name text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_device text := trim(coalesce(p_device_id, ''));
+  v_name text := regexp_replace(trim(coalesce(p_full_name, '')), '\s+', ' ', 'g');
+  v_by_device public.user_profiles%rowtype;
+  v_by_name public.user_profiles%rowtype;
+  v_old_id text;
+  v_new_id text;
+begin
+  if v_uid is null or length(v_device) = 0 or length(v_name) = 0 then
+    return jsonb_build_object('status', 'INVALID_INPUT');
+  end if;
+  v_new_id := v_uid::text;
+
+  select * into v_by_device
+  from public.user_profiles
+  where device_id = v_device
+  limit 1;
+
+  if found then
+    if lower(regexp_replace(trim(v_by_device.full_name), '\s+', ' ', 'g')) <> lower(v_name) then
+      return jsonb_build_object('status', 'DEVICE_LOCKED', 'locked_name', v_by_device.full_name);
+    end if;
+    if v_by_device.id <> v_uid then
+      v_old_id := v_by_device.id::text;
+      update public.user_profiles set id = v_uid where id = v_by_device.id;
+      update public.appointments set client_id = v_new_id where client_id = v_old_id;
+      update public.appointments set barber_id = v_new_id where barber_id = v_old_id;
+      update public.client_profiles set client_id = v_new_id where client_id = v_old_id;
+      update public.shop_queue_entries set user_id = v_new_id where user_id = v_old_id;
+      update public.staff_clock_logs set staff_id = v_new_id where staff_id = v_old_id;
+      update public.ledger_transactions set barber_id = v_new_id where barber_id = v_old_id;
+    end if;
+    return jsonb_build_object(
+      'status', 'OK',
+      'id', v_new_id,
+      'full_name', v_by_device.full_name,
+      'role', v_by_device.role,
+      'assigned_chair', v_by_device.assigned_chair
+    );
+  end if;
+
+  select * into v_by_name
+  from public.user_profiles
+  where lower(regexp_replace(trim(full_name), '\s+', ' ', 'g')) = lower(v_name)
+  limit 1;
+
+  if found then
+    if v_by_name.device_id is not null and length(trim(v_by_name.device_id)) > 0 and v_by_name.device_id <> v_device then
+      return jsonb_build_object('status', 'NAME_TAKEN');
+    end if;
+    v_old_id := v_by_name.id::text;
+    if v_by_name.id <> v_uid then
+      update public.user_profiles set id = v_uid, device_id = v_device where id = v_by_name.id;
+      update public.appointments set client_id = v_new_id where client_id = v_old_id;
+      update public.appointments set barber_id = v_new_id where barber_id = v_old_id;
+      update public.client_profiles set client_id = v_new_id where client_id = v_old_id;
+      update public.shop_queue_entries set user_id = v_new_id where user_id = v_old_id;
+      update public.staff_clock_logs set staff_id = v_new_id where staff_id = v_old_id;
+      update public.ledger_transactions set barber_id = v_new_id where barber_id = v_old_id;
+    else
+      update public.user_profiles set device_id = v_device where id = v_by_name.id;
+    end if;
+    return jsonb_build_object(
+      'status', 'OK',
+      'id', v_new_id,
+      'full_name', v_by_name.full_name,
+      'role', v_by_name.role,
+      'assigned_chair', v_by_name.assigned_chair
+    );
+  end if;
+
+  insert into public.user_profiles (id, full_name, role, device_id)
+  values (v_uid, v_name, 'customer', v_device);
+
+  return jsonb_build_object(
+    'status', 'OK',
+    'id', v_new_id,
+    'full_name', v_name,
+    'role', 'customer',
+    'assigned_chair', null
+  );
+end;
+$$;
+
+revoke all on function public.device_sign_in(text, text) from public;
+grant execute on function public.device_sign_in(text, text) to authenticated;
+
+-- 1. user_profiles (device_id + anonymous auth UID -> staff/customer role)
 alter table public.user_profiles alter column email drop not null;
+alter table public.user_profiles add column if not exists device_id text;
+with ranked as (
+  select id,
+    row_number() over (
+      partition by lower(regexp_replace(trim(full_name), '\s+', ' ', 'g'))
+      order by case role when 'admin' then 0 when 'co_admin' then 1 when 'barber' then 2 else 3 end, created_at desc
+    ) as rn
+  from public.user_profiles
+  where length(trim(coalesce(full_name, ''))) > 0
+)
+delete from public.user_profiles u
+using ranked r
+where u.id = r.id and r.rn > 1;
+create unique index if not exists user_profiles_device_id_uidx
+  on public.user_profiles (device_id)
+  where device_id is not null and length(trim(device_id)) > 0;
+create unique index if not exists user_profiles_full_name_lower_uidx
+  on public.user_profiles (lower(regexp_replace(trim(full_name), '\s+', ' ', 'g')))
+  where length(trim(full_name)) > 0;
 alter table public.user_profiles enable row level security;
 
 drop policy if exists "Signed-in users can read user_profiles" on public.user_profiles;

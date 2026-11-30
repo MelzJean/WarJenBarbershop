@@ -41,7 +41,8 @@ fun WarJenAppHost() {
             container.userRoleRepository,
             container.sessionStorage,
             container.supabaseAuthClient,
-            container::clearCaches
+            container::clearCaches,
+            container.deviceStorageHelper.getDeviceId()
         )
     }
 

@@ -23,9 +23,9 @@ class SqlApiClient(
             BackendConfig.sqlApiBaseUrl.trimEnd('/')
         } else null
 
-    private fun supabaseHeaders(): Map<String, String> = buildMap {
+    private fun supabaseHeaders(prefer: String = "return=minimal"): Map<String, String> = buildMap {
         if (BackendConfig.supabaseAnonKey.isNotBlank()) put("apikey", BackendConfig.supabaseAnonKey)
-        put("Prefer", "return=minimal")
+        if (prefer.isNotBlank()) put("Prefer", prefer)
     }
 
     private fun verifiedUserBearer(): String? =
@@ -152,6 +152,13 @@ class SqlApiClient(
         val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
         val payload = JSONObject().put("id", uid.trim()).put("full_name", fullName.trim()).put("role", "customer").toString()
         return httpClient.request("$base/user_profiles", "POST", payload, bearer, supabaseHeaders())
+    }
+
+    suspend fun deviceSignIn(deviceId: String, fullName: String): Result<String> {
+        val base = baseUrl() ?: return Result.failure(IllegalStateException("Supabase URL missing."))
+        val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
+        val payload = JSONObject().put("p_device_id", deviceId.trim()).put("p_full_name", fullName.trim()).toString()
+        return httpClient.request("$base/rpc/device_sign_in", "POST", payload, bearer, supabaseHeaders(prefer = ""))
     }
 
     suspend fun fetchUserDirectory(): String? {

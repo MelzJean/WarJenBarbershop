@@ -75,6 +75,7 @@ interface AdminSettingsRepository {
 interface UserRoleRepository {
     val currentRole: StateFlow<AppRole?>
     val directory: StateFlow<List<UserDirectoryEntry>>
+    suspend fun signInWithDevice(deviceId: String, fullName: String): Result<Unit> = Result.success(Unit)
     suspend fun refreshRoleForUid(uid: String, fullName: String = ""): Result<Unit> = Result.success(Unit)
     suspend fun refreshRoleIfNotPreview(uid: String, fullName: String = ""): Result<Unit> = refreshRoleForUid(uid, fullName)
     suspend fun refreshDirectory()

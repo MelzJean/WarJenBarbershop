@@ -18,11 +18,13 @@ class StaffLoginViewModel(
     private val userRoleRepository: UserRoleRepository,
     private val sessionStorage: SessionStorage? = null,
     private val supabaseAuthClient: SupabaseAuthClient? = null,
-    private val onClearSessionCaches: () -> Unit = {}
+    private val onClearSessionCaches: () -> Unit = {},
+    private val deviceId: String = ""
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         StaffLoginUiState(
+            deviceId = deviceId,
             setupId = sessionStorage?.getSupabaseUid().orEmpty(),
             isRestoringSession = !sessionStorage?.getSupabaseUid().isNullOrBlank() &&
                 !sessionStorage?.getSupabaseAccessToken().isNullOrBlank() &&
@@ -57,16 +59,20 @@ class StaffLoginViewModel(
             }
             val verifiedUid = refreshed.getOrNull().orEmpty()
             val fullName = sessionStorage.getSupabaseFullName().orEmpty()
-            val roleResult = userRoleRepository.refreshRoleForUid(verifiedUid, fullName)
+            val roleResult = if (deviceId.isNotBlank() && fullName.isNotBlank()) {
+                userRoleRepository.signInWithDevice(deviceId, fullName)
+            } else {
+                userRoleRepository.refreshRoleForUid(verifiedUid, fullName)
+            }
             if (roleResult.isFailure) {
-                sessionStorage?.clear()
+                sessionStorage.clear()
                 userRoleRepository.clearRole()
                 _uiState.update {
                     it.copy(
                         isRestoringSession = false,
                         isSignedIn = false,
-                        setupId = verifiedUid,
-                        statusMessage = "Could not check your role. Please try again."
+                        setupId = "",
+                        statusMessage = roleResult.exceptionOrNull()?.message ?: "Could not check your role. Please try again."
                     )
                 }
                 return@launch
@@ -107,16 +113,21 @@ class StaffLoginViewModel(
                 }
                 return@launch
             }
-            val roleResult = userRoleRepository.refreshRoleForUid(uid, fullName)
+            val roleResult = if (deviceId.isNotBlank()) {
+                userRoleRepository.signInWithDevice(deviceId, fullName)
+            } else {
+                Result.failure(IllegalStateException("Could not read this device's ID."))
+            }
             if (roleResult.isFailure) {
+                sessionStorage?.removeSavedAuthForName(fullName)
                 sessionStorage?.clear()
                 userRoleRepository.clearRole()
                 _uiState.update {
                     it.copy(
                         isCheckingName = false,
                         isSignedIn = false,
-                        setupId = uid,
-                        statusMessage = "Could not check your role. Please try again."
+                        setupId = "",
+                        statusMessage = roleResult.exceptionOrNull()?.message ?: "Could not check your role. Please try again."
                     )
                 }
                 return@launch

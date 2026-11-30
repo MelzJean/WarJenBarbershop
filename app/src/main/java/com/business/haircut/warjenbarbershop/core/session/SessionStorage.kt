@@ -75,6 +75,13 @@ class SessionStorage(context: Context) {
     fun getSupabaseFullName(): String? =
         cachedFullName ?: prefs.getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }?.also { cachedFullName = it }
 
+    fun updateSupabaseFullName(fullName: String) {
+        val clean = fullName.trim()
+        if (clean.isBlank()) return
+        cachedFullName = clean
+        prefs.edit().putString(KEY_NAME, clean).apply()
+    }
+
     fun saveCachedRole(role: AppRole) {
         val editor = prefs.edit()
         when (role) {
