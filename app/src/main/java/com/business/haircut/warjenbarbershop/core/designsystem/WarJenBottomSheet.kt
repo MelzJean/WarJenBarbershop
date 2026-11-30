@@ -50,7 +50,7 @@ private class ModalSheetEntry(
     var content by mutableStateOf(initialContent)
 }
 
-internal class WarJenModalHostState {
+private class WarJenModalHostState {
     val entries = mutableStateListOf<ModalSheetEntry>()
 }
 
