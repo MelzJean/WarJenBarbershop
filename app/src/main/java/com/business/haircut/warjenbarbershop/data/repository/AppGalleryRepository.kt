@@ -52,7 +52,20 @@ class AppGalleryRepository(
         GalleryCutItem("starter-36", "Asymmetrical Bob", "Women • Scissor", "res://cut_women_asymmetrical_bob", "WarJen Barbershop"),
         GalleryCutItem("starter-37", "Curly Bob", "Women • Scissor", "res://cut_women_curly_bob", "WarJen Barbershop"),
         GalleryCutItem("starter-38", "Classic Long Bob / Lob", "Women • Scissor", "res://cut_women_classic_lob", "WarJen Barbershop"),
-        GalleryCutItem("starter-39", "Textured Wavy Lob", "Women • Scissor", "res://cut_women_textured_lob", "WarJen Barbershop")
+        GalleryCutItem("starter-39", "Textured Wavy Lob", "Women • Scissor", "res://cut_women_textured_lob", "WarJen Barbershop"),
+        GalleryCutItem("starter-40", "Shaggy Lob with Curtain Bangs", "Women • Scissor", "res://cut_women_shaggy_lob", "WarJen Barbershop"),
+        GalleryCutItem("starter-41", "C-Curl Korean Medium Cut", "Women • Scissor", "res://cut_women_ccurl_medium", "WarJen Barbershop"),
+        GalleryCutItem("starter-42", "Korean Hush Cut", "Women • Scissor", "res://cut_women_hush_cut", "WarJen Barbershop"),
+        GalleryCutItem("starter-43", "Butterfly Cut", "Women • Scissor", "res://cut_women_butterfly_cut", "WarJen Barbershop"),
+        GalleryCutItem("starter-44", "Female Wolf Cut", "Women • Scissor", "res://cut_women_wolf_cut", "WarJen Barbershop"),
+        GalleryCutItem("starter-45", "Octopus Cut", "Women • Scissor", "res://cut_women_octopus_cut", "WarJen Barbershop"),
+        GalleryCutItem("starter-46", "Korean Layer Cut", "Women • Scissor", "res://cut_women_korean_layers", "WarJen Barbershop"),
+        GalleryCutItem("starter-47", "Japanese Hime Cut", "Women • Scissor", "res://cut_women_hime_cut", "WarJen Barbershop"),
+        GalleryCutItem("starter-48", "Classic U-Shape Long Layers", "Women • Scissor", "res://cut_women_ushape_layers", "WarJen Barbershop"),
+        GalleryCutItem("starter-49", "Sharp V-Cut Long Layers", "Women • Scissor", "res://cut_women_vcut_layers", "WarJen Barbershop"),
+        GalleryCutItem("starter-50", "90s Blowout Layers", "Women • Scissor", "res://cut_women_90s_blowout", "WarJen Barbershop"),
+        GalleryCutItem("starter-51", "One-Length Straight Trim", "Women • Scissor", "res://cut_women_one_length", "WarJen Barbershop"),
+        GalleryCutItem("starter-52", "Curtain Bangs", "Fringe", "res://addon_curtain_bangs", "WarJen Barbershop")
     )
 
     private val _cuts = MutableStateFlow<List<GalleryCutItem>>(emptyList())

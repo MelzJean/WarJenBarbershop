@@ -69,6 +69,19 @@ internal fun galleryCutResId(imageUrl: String): Int? = when (imageUrl) {
     "res://cut_women_curly_bob" -> R.drawable.cut_women_curly_bob
     "res://cut_women_classic_lob" -> R.drawable.cut_women_classic_lob
     "res://cut_women_textured_lob" -> R.drawable.cut_women_textured_lob
+    "res://cut_women_shaggy_lob" -> R.drawable.cut_women_shaggy_lob
+    "res://cut_women_ccurl_medium" -> R.drawable.cut_women_ccurl_medium
+    "res://cut_women_hush_cut" -> R.drawable.cut_women_hush_cut
+    "res://cut_women_butterfly_cut" -> R.drawable.cut_women_butterfly_cut
+    "res://cut_women_wolf_cut" -> R.drawable.cut_women_wolf_cut
+    "res://cut_women_octopus_cut" -> R.drawable.cut_women_octopus_cut
+    "res://cut_women_korean_layers" -> R.drawable.cut_women_korean_layers
+    "res://cut_women_hime_cut" -> R.drawable.cut_women_hime_cut
+    "res://cut_women_ushape_layers" -> R.drawable.cut_women_ushape_layers
+    "res://cut_women_vcut_layers" -> R.drawable.cut_women_vcut_layers
+    "res://cut_women_90s_blowout" -> R.drawable.cut_women_90s_blowout
+    "res://cut_women_one_length" -> R.drawable.cut_women_one_length
+    "res://addon_curtain_bangs" -> R.drawable.addon_curtain_bangs
     else -> null
 }
 
