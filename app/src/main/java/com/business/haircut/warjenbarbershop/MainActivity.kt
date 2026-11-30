@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import com.business.haircut.warjenbarbershop.core.designsystem.WarJenModalHost
 import com.business.haircut.warjenbarbershop.core.designsystem.touchTapHaptics
 import com.business.haircut.warjenbarbershop.core.di.LocalAppContainer
 import com.business.haircut.warjenbarbershop.ui.navigation.WarJenAppHost
@@ -38,7 +39,9 @@ class MainActivity : ComponentActivity() {
             WarJenBarbershopTheme {
                 CompositionLocalProvider(LocalAppContainer provides appContainer) {
                     Box(modifier = Modifier.fillMaxSize().touchTapHaptics()) {
-                        WarJenAppHost()
+                        WarJenModalHost {
+                            WarJenAppHost()
+                        }
                     }
                 }
             }

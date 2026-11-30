@@ -31,7 +31,7 @@ internal fun EditCutFeeSheet(
     onSaveFee: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var feeInput by remember(currentFeeText) {
+    var feeInput by remember {
         mutableStateOf(currentFeeText.replace("₱", "").replace("$", "").trim())
     }
 
