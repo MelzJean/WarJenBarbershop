@@ -1,8 +1,10 @@
 package com.business.haircut.warjenbarbershop.ui.theme
 
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
 
 private val WarJenDarkColorScheme = darkColorScheme(
@@ -28,7 +30,11 @@ fun WarJenBarbershopTheme(
 ) {
     MaterialTheme(
         colorScheme = WarJenDarkColorScheme,
-        typography = Typography,
-        content = content
-    )
+        typography = Typography
+    ) {
+        CompositionLocalProvider(
+            LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = WarJenFontFamily),
+            content = content
+        )
+    }
 }
