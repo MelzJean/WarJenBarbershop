@@ -36,6 +36,7 @@ import com.business.haircut.warjenbarbershop.core.designsystem.BellNotificationI
 import com.business.haircut.warjenbarbershop.core.designsystem.ScissorsActionIcon
 import com.business.haircut.warjenbarbershop.core.designsystem.SearchGlassIcon
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
+import com.business.haircut.warjenbarbershop.core.designsystem.WarJenCrestBadge
 import com.business.haircut.warjenbarbershop.core.designsystem.spotlightTarget
 
 @Composable
@@ -51,20 +52,24 @@ internal fun CustomerTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = locationLabel,
-                color = WarJenColors.AntiqueBrass,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = shopName,
-                color = WarJenColors.TextPrimary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            WarJenCrestBadge(size = 38.dp)
+            Spacer(modifier = Modifier.width(10.dp))
+            Column {
+                Text(
+                    text = locationLabel,
+                    color = WarJenColors.AntiqueBrass,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = shopName,
+                    color = WarJenColors.TextPrimary,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(

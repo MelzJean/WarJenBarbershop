@@ -4,6 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.core.content.ContextCompat
+import com.business.haircut.warjenbarbershop.R
 
 /**
  * Posts local Android notifications for confirmed bookings and completed haircuts.
@@ -11,6 +15,7 @@ import android.content.Context
 class AdminNotifier(private val context: Context) {
 
     private val channelId = "warjen_shop_alerts"
+    private val largeLogoBitmap: Bitmap? by lazy { renderBrandLogoBitmap() }
 
     fun notify(title: String, message: String) {
         runCatching {
@@ -19,13 +24,24 @@ class AdminNotifier(private val context: Context) {
                 val channel = NotificationChannel(channelId, "WarJen Shop Alerts", NotificationManager.IMPORTANCE_HIGH)
                 nm.createNotificationChannel(channel)
             }
-            val notif = Notification.Builder(context, channelId)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+            val builder = Notification.Builder(context, channelId)
+                .setSmallIcon(R.drawable.ic_warjen_notification)
+                .setColor(0xFFD9A85E.toInt())
                 .setContentTitle(title)
                 .setContentText(message)
                 .setAutoCancel(true)
-                .build()
-            nm.notify((System.currentTimeMillis() % 100_000).toInt(), notif)
+            largeLogoBitmap?.let(builder::setLargeIcon)
+            nm.notify((System.currentTimeMillis() % 100_000).toInt(), builder.build())
         }
     }
+
+    private fun renderBrandLogoBitmap(): Bitmap? = runCatching {
+        val drawable = ContextCompat.getDrawable(context, R.drawable.ic_warjen_logo) ?: return null
+        val sizePx = 128
+        Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).also { bmp ->
+            val canvas = Canvas(bmp)
+            drawable.setBounds(0, 0, sizePx, sizePx)
+            drawable.draw(canvas)
+        }
+    }.getOrNull()
 }

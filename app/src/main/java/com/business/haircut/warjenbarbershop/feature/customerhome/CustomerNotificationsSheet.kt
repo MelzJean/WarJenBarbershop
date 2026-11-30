@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenColors
+import com.business.haircut.warjenbarbershop.core.designsystem.WarJenCrestBadge
 import com.business.haircut.warjenbarbershop.core.designsystem.WarJenModalSheet
 
 @Composable
@@ -28,9 +30,14 @@ internal fun CustomerNotificationsSheet(
     onDismiss: () -> Unit
 ) {
     WarJenModalSheet(onDismissRequest = onDismiss) {
-        Text("Notifications", color = WarJenColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(4.dp))
-        Text("Live appointment and shop queue updates.", color = WarJenColors.TextSecondary, fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            WarJenCrestBadge(size = 34.dp)
+            Spacer(modifier = Modifier.width(10.dp))
+            Column {
+                Text("Notifications", color = WarJenColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Live appointment and shop queue updates.", color = WarJenColors.TextSecondary, fontSize = 12.sp)
+            }
+        }
         Spacer(modifier = Modifier.height(14.dp))
         if (notifications.isEmpty()) {
             Text("No notifications right now.", color = WarJenColors.TextSecondary, fontSize = 13.sp)
