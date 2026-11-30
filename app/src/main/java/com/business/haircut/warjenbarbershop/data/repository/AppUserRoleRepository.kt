@@ -89,6 +89,15 @@ class AppUserRoleRepository(
     override suspend fun refreshDirectory() {
         val raw = sqlApiClient.fetchUserDirectory() ?: return
         _directory.value = parseEntries(raw)
+            .sortedBy { rolePriority(it.role) }
+            .distinctBy { it.fullName.trim().lowercase().replace(NAME_SPACE_REGEX, " ") }
+    }
+
+    private fun rolePriority(role: UserRole): Int = when (role) {
+        UserRole.ADMIN -> 0
+        UserRole.CO_ADMIN -> 1
+        UserRole.BARBER -> 2
+        UserRole.CUSTOMER -> 3
     }
 
     override suspend fun deleteUser(userId: String): Result<Unit> {
@@ -151,5 +160,9 @@ class AppUserRoleRepository(
     private fun JSONObject.optCleanString(key: String, fallback: String = ""): String {
         if (isNull(key)) return fallback
         return optString(key, fallback).trim().takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) } ?: fallback
+    }
+
+    private companion object {
+        val NAME_SPACE_REGEX = Regex("\\s+")
     }
 }

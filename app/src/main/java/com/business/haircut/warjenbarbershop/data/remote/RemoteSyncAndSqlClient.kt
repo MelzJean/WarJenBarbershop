@@ -147,13 +147,6 @@ class SqlApiClient(
         return httpClient.request("$base/user_profiles?id=eq.${Uri.encode(uid.trim())}&select=*", "GET", null, bearer, supabaseHeaders()).getOrNull()
     }
 
-    suspend fun insertCustomerProfileForUid(uid: String, fullName: String): Result<String> {
-        val base = baseUrl() ?: return Result.failure(IllegalStateException("Supabase URL missing."))
-        val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
-        val payload = JSONObject().put("id", uid.trim()).put("full_name", fullName.trim()).put("role", "customer").toString()
-        return httpClient.request("$base/user_profiles", "POST", payload, bearer, supabaseHeaders())
-    }
-
     suspend fun deviceSignIn(deviceId: String, fullName: String): Result<String> {
         val base = baseUrl() ?: return Result.failure(IllegalStateException("Supabase URL missing."))
         val bearer = verifiedUserBearer() ?: return Result.failure(IllegalStateException("Missing verified session token."))
