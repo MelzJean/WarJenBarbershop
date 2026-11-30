@@ -146,7 +146,7 @@ internal fun SystemAndStaffCard(
             onDismissRequest = { showSignOutDialog = false },
             containerColor = WarJenColors.SurfaceSlate,
             title = { Text("Sign out of this device?", color = WarJenColors.ErrorBorder, fontWeight = FontWeight.Bold) },
-            text = { Text("You’ll enter your name again. Keep your Setup ID if staff access was set up.", color = WarJenColors.TextSecondary, fontSize = 13.sp) },
+            text = { Text("You’ll enter your name again on this device.", color = WarJenColors.TextSecondary, fontSize = 13.sp) },
             confirmButton = {
                 TextButton(onClick = { showSignOutDialog = false; onSignOutClick() }) {
                     Text("Sign Out", color = WarJenColors.ErrorBorder, fontWeight = FontWeight.Bold)

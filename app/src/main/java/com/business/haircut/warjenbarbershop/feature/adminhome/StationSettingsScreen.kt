@@ -59,7 +59,6 @@ fun StationSettingsScreen(
     onToggleAvailableAsBarber: () -> Unit = {},
     onOpenRoleManagement: () -> Unit = {},
     onReplayTour: () -> Unit = {},
-    setupId: String = "",
     isClockedIn: Boolean = false,
     onEndShiftClick: () -> Unit = {},
     onOpenCutFeeSheet: () -> Unit = {},
@@ -100,7 +99,7 @@ fun StationSettingsScreen(
                     ) {
                         HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet)
                         if (canManageRoles) SettingsSectionGroup("TEAM & ROLE ACCESS") { SettingsArrowRow("Role & Staff Access", "Promote barbers or assign Co-Admin", onClick = onOpenRoleManagement) }
-                        SettingsAboutSection(onReplayTour = onReplayTour, setupId = setupId)
+                        SettingsAboutSection(onReplayTour = onReplayTour)
                         statusMessage?.let { Text(it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                         StationSignOutActions(isClockedIn, onEndShiftClick, onSignOutClick)
                     }
@@ -133,7 +132,7 @@ fun StationSettingsScreen(
                     PaymentsAndPayoutsGroup(settings, canManageRoles, onToggleDailyStatement, onOpenCutFeeSheet, onActionClick)
                     HardwareSecurityGroup(settings, onToggleBiometricUnlock, onOpenPinSheet)
                     if (canManageRoles) SettingsSectionGroup("TEAM & ROLE ACCESS") { SettingsArrowRow("Role & Staff Access", "Promote barbers or assign Co-Admin", onClick = onOpenRoleManagement) }
-                    SettingsAboutSection(onReplayTour = onReplayTour, setupId = setupId)
+                    SettingsAboutSection(onReplayTour = onReplayTour)
                     statusMessage?.let { Text(it, color = WarJenColors.AntiqueBrass, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                     StationSignOutActions(isClockedIn, onEndShiftClick, onSignOutClick)
                     Spacer(modifier = Modifier.height(16.dp))
@@ -152,7 +151,7 @@ private fun SignOutStationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         title = { Text("Sign out of app?", color = WarJenColors.ErrorBorder, fontWeight = FontWeight.Bold) },
         text = {
             Text(
-                "You’ll enter your name again on this device. Keep your Setup ID if staff access was set up.",
+                "You’ll enter your name again on this device.",
                 color = WarJenColors.TextSecondary,
                 fontSize = 13.sp
             )

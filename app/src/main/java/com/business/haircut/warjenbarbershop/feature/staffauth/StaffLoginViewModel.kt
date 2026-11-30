@@ -25,7 +25,6 @@ class StaffLoginViewModel(
     private val _uiState = MutableStateFlow(
         StaffLoginUiState(
             deviceId = deviceId,
-            setupId = sessionStorage?.getSupabaseUid().orEmpty(),
             isRestoringSession = !sessionStorage?.getSupabaseUid().isNullOrBlank() &&
                 !sessionStorage?.getSupabaseAccessToken().isNullOrBlank() &&
                 supabaseAuthClient != null
@@ -51,7 +50,6 @@ class StaffLoginViewModel(
                     it.copy(
                         isRestoringSession = false,
                         isSignedIn = false,
-                        setupId = "",
                         statusMessage = "Could not restore your session. Please try again."
                     )
                 }
@@ -71,13 +69,12 @@ class StaffLoginViewModel(
                     it.copy(
                         isRestoringSession = false,
                         isSignedIn = false,
-                        setupId = "",
                         statusMessage = roleResult.exceptionOrNull()?.message ?: "Could not check your role. Please try again."
                     )
                 }
                 return@launch
             }
-            _uiState.update { it.copy(isRestoringSession = false, isSignedIn = true, setupId = verifiedUid, statusMessage = null) }
+            _uiState.update { it.copy(isRestoringSession = false, isSignedIn = true, statusMessage = null) }
         }
     }
 
@@ -126,13 +123,12 @@ class StaffLoginViewModel(
                     it.copy(
                         isCheckingName = false,
                         isSignedIn = false,
-                        setupId = "",
                         statusMessage = roleResult.exceptionOrNull()?.message ?: "Could not check your role. Please try again."
                     )
                 }
                 return@launch
             }
-            _uiState.update { it.copy(isCheckingName = false, isSignedIn = true, setupId = uid, statusMessage = null) }
+            _uiState.update { it.copy(isCheckingName = false, isSignedIn = true, statusMessage = null) }
         }
     }
 
@@ -145,7 +141,7 @@ class StaffLoginViewModel(
             sessionStorage?.clear()
             userRoleRepository.clearRole()
             onClearSessionCaches()
-            _uiState.update { it.copy(isSignedIn = false, setupId = "", statusMessage = null) }
+            _uiState.update { it.copy(isSignedIn = false, statusMessage = null) }
         }
     }
 }

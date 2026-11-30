@@ -11,8 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.business.haircut.warjenbarbershop.BuildConfig
@@ -20,12 +18,9 @@ import com.business.haircut.warjenbarbershop.BuildConfig
 @Composable
 fun SettingsAboutSection(
     modifier: Modifier = Modifier,
-    onReplayTour: (() -> Unit)? = null,
-    setupId: String = ""
+    onReplayTour: (() -> Unit)? = null
 ) {
     var showQrDialog by remember { mutableStateOf(false) }
-    var copiedSetupId by remember { mutableStateOf(false) }
-    val clipboard = LocalClipboardManager.current
     val releaseUrl = "https://github.com/MelzJean/WarJenBarbershop/releases/latest/download/app-release.apk"
 
     if (showQrDialog) {
@@ -48,21 +43,6 @@ fun SettingsAboutSection(
                 title = "Replay Tour",
                 subtitle = "Walk through the main screen guide again",
                 onClick = onReplayTour
-            )
-        }
-        if (setupId.isNotBlank()) {
-            SettingsDivider()
-            SettingsArrowRow(
-                title = "Setup ID",
-                subtitle = if (copiedSetupId) {
-                    "Copied: $setupId"
-                } else {
-                    "Your Setup ID — send this to the shop owner to set up staff access. Tap to copy.\n$setupId"
-                },
-                onClick = {
-                    clipboard.setText(AnnotatedString(setupId))
-                    copiedSetupId = true
-                }
             )
         }
     }

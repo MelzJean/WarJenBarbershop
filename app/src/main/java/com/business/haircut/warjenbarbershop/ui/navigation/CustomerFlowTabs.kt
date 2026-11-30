@@ -107,8 +107,7 @@ internal fun CustomerProfileTabContent(
                     profileViewModel.onCloseSettings()
                     customerHomeViewModel.onTabSelected(CustomerTab.DISCOVER)
                     onStartTour()
-                },
-                setupId = container.sessionStorage.getSupabaseUid().orEmpty()
+                }
             )
         }
     )

@@ -86,7 +86,6 @@ internal fun AdminStationSettingsSubScreen(
             adminHomeViewModel.onTabSelected(AdminTab.AGENDA)
             onStartTour()
         },
-        setupId = container.sessionStorage.getSupabaseUid().orEmpty(),
         isClockedIn = effectiveAdminState.isClockedIn,
         onEndShiftClick = adminHomeViewModel::onEndStationShift,
         onOpenCutFeeSheet = adminHomeViewModel::onOpenCutFeeSheet,
